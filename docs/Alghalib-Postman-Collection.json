@@ -1,0 +1,1104 @@
+{
+  "info": {
+    "name": "Alghalib - Workshop Management API",
+    "description": "مجموعة طلبات Postman لاختبار Alghalib Workshop Management API. عدّل base_url، ثم نفّذ تسجيل الدخول للمدير أو الموظف أولاً. سيُحفظ التوكن تلقائياً ويُستخدم في الطلبات المحمية. ملاحظة: مسارات الطلبات وأشكال البيانات مبنية على التصميم المتفق عليه، وقد تحتاج إلى تعديلها إذا اختلف تنفيذ الـ Backend.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "auth_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "auth_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "repair_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "item_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "user_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "تسجيل دخول المدير",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "description": "Public. عند النجاح يُحفظ التوكن في auth_token. عدّل بيانات الدخول لتطابق حساب المدير.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"ChangeMe123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const json = pm.response.json();",
+                  "    const token = json?.data?.token || json?.token;",
+                  "    if (token) pm.collectionVariables.set('auth_token', token);",
+                  "    else console.warn('لم يتم العثور على token في الاستجابة. راجع شكل Login Response.');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "تسجيل دخول الموظف",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "description": "Public. عند النجاح يُحفظ التوكن في auth_token. عدّل بيانات الدخول لتطابق حساب الموظف.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"employee@example.com\",\n  \"password\": \"ChangeMe123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                  "    const json = pm.response.json();",
+                  "    const token = json?.data?.token || json?.token;",
+                  "    if (token) pm.collectionVariables.set('auth_token', token);",
+                  "    else console.warn('لم يتم العثور على token في الاستجابة. راجع شكل Login Response.');",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "بيانات المستخدم الحالي - Admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/me",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "me"]
+            },
+            "description": "يعيد بيانات المدير الحالي.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "بيانات المستخدم الحالي - Employee",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/me",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "me"]
+            },
+            "description": "يعيد بيانات الموظف الحالي.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "تسجيل الخروج - Admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/logout",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "logout"]
+            },
+            "description": "مسار مقترح لإبطال جلسة/توكن المدير إذا كان Backend يدعم logout.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "تسجيل الخروج - Employee",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/logout",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "logout"]
+            },
+            "description": "مسار مقترح لإبطال جلسة/توكن الموظف إذا كان Backend يدعم logout.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users - Admin",
+      "item": [
+        {
+          "name": "إضافة موظف",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "users"]
+            },
+            "description": "ADMIN فقط. لا تسمح بإنشاء حساب Admin من هذا الطلب إلا إذا قررت ذلك صراحة.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Employee One\",\n  \"email\": \"employee@example.com\",\n  \"password\": \"ChangeMe123!\",\n  \"role\": \"EMPLOYEE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "عرض الموظفين",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "users"]
+            },
+            "description": "ADMIN فقط. يمكن إضافة page وlimit عند تنفيذ Pagination.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "عرض موظف حسب ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/{{user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "users", "{{user_id}}"]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "تعديل بيانات موظف",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/{{user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "users", "{{user_id}}"]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Employee Updated\",\n  \"email\": \"employee.updated@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "تفعيل / تعطيل موظف",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/{{user_id}}/status",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "users", "{{user_id}}", "status"]
+            },
+            "description": "ADMIN فقط. لا يُفضّل حذف حساب الموظف إذا كانت له طلبات إصلاح مرتبطة.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Repairs - Admin",
+      "item": [
+        {
+          "name": "إنشاء طلب إصلاح",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/repairs",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "repairs"]
+            },
+            "description": "ينشئ الطلب بحالة DRAFT. بيانات العميل والسيارة تحفظ داخل سجل الطلب.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"محمد أحمد\",\n  \"customerPhone\": \"0501234567\",\n  \"vehicleBrand\": \"Toyota\",\n  \"vehicleModel\": \"Camry\",\n  \"vehicleYear\": 2020,\n  \"vehiclePlate\": \"ABC 1234\",\n  \"vehicleColor\": \"White\",\n  \"description\": \"صوت غير طبيعي في المحرك\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "عرض جميع طلبات الإصلاح",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/repairs",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "repairs"]
+            },
+            "description": "ADMIN يرى جميع الطلبات. يمكن دعم فلاتر status وpage وlimit.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "عرض طلب حسب ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "repairs", "{{repair_id}}"]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "تعديل بيانات طلب",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "repairs", "{{repair_id}}"]
+            },
+            "description": "ADMIN يستطيع تعديل الطلب حتى لو كانت حالته COMPLETED.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerPhone\": \"0507654321\",\n  \"description\": \"تم تحديث وصف المشكلة\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "إكمال طلب الإصلاح",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}/complete",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "repairs", "{{repair_id}}", "complete"]
+            },
+            "description": "يحوّل الحالة إلى COMPLETED. يجب رفض الإكمال إذا لم يحتوِ الطلب على بنود.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "إعادة فتح طلب مكتمل",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}/reopen",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "repairs", "{{repair_id}}", "reopen"]
+            },
+            "description": "ADMIN فقط. يعيد الحالة إلى DRAFT ويسمح بالتعديل مجدداً.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "حذف طلب إصلاح",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "repairs", "{{repair_id}}"]
+            },
+            "description": "ADMIN فقط. يفضّل تنفيذ حذف متسلسل لبنود الطلب أو استخدام Transaction.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Repair Items - Admin",
+      "item": [
+        {
+          "name": "إضافة بند إصلاح",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}/items",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "repairs", "{{repair_id}}", "items"]
+            },
+            "description": "يُضاف البند إلى طلب الإصلاح. لا توجد أسعار في الإصدار الحالي.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"تغيير مصفاة زيت\",\n  \"description\": \"تغيير المصفاة وفحص مستوى الزيت\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "تعديل بند إصلاح",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}/items/{{item_id}}",
+              "host": ["{{base_url}}"],
+              "path": [
+                "api",
+                "v1",
+                "repairs",
+                "{{repair_id}}",
+                "items",
+                "{{item_id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"تغيير فلتر الزيت\",\n  \"description\": \"تم تحديث وصف البند\",\n  \"status\": \"IN_PROGRESS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "حذف بند إصلاح",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}/items/{{item_id}}",
+              "host": ["{{base_url}}"],
+              "path": [
+                "api",
+                "v1",
+                "repairs",
+                "{{repair_id}}",
+                "items",
+                "{{item_id}}"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Repairs - Employee",
+      "item": [
+        {
+          "name": "إنشاء طلب إصلاح",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/repairs",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "repairs"]
+            },
+            "description": "ينشئ طلباً جديداً بحالة DRAFT، ويُربط تلقائياً بالمستخدم المسجل دخوله.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"أحمد علي\",\n  \"customerPhone\": \"0551234567\",\n  \"vehicleBrand\": \"Hyundai\",\n  \"vehicleModel\": \"Elantra\",\n  \"vehicleYear\": 2019,\n  \"vehiclePlate\": \"XYZ 5678\",\n  \"vehicleColor\": \"Silver\",\n  \"description\": \"سمكرة الباب الأيمن\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "عرض طلباتي فقط",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/repairs",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "repairs"]
+            },
+            "description": "يجب أن يعيد طلبات الموظف الحالي فقط، دون قبول createdBy من العميل.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "عرض طلب من طلباتي",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "repairs", "{{repair_id}}"]
+            },
+            "description": "يجب رفض الوصول إلى طلب أنشأه موظف آخر.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "تعديل طلب مسودة",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "repairs", "{{repair_id}}"]
+            },
+            "description": "يسمح فقط إذا كان الطلب للموظف الحالي وحالته DRAFT.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerPhone\": \"0559998877\",\n  \"description\": \"تحديث وصف المشكلة\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "إكمال طلب الإصلاح",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}/complete",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "repairs", "{{repair_id}}", "complete"]
+            },
+            "description": "يسمح فقط لمالك الطلب إذا كان DRAFT ويحتوي على بند إصلاح واحد على الأقل.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Repair Items - Employee",
+      "item": [
+        {
+          "name": "إضافة بند إصلاح",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}/items",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "repairs", "{{repair_id}}", "items"]
+            },
+            "description": "يسمح فقط على طلب DRAFT يخص الموظف الحالي.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"سمكرة أبواب\",\n  \"description\": \"سمكرة البابين من الجهة اليمنى\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "تعديل بند إصلاح",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}/items/{{item_id}}",
+              "host": ["{{base_url}}"],
+              "path": [
+                "api",
+                "v1",
+                "repairs",
+                "{{repair_id}}",
+                "items",
+                "{{item_id}}"
+              ]
+            },
+            "description": "يسمح فقط على بند تابع لطلب DRAFT يخص الموظف الحالي.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"سمكرة الباب الأيمن\",\n  \"description\": \"تحديث تفاصيل الإصلاح\",\n  \"status\": \"IN_PROGRESS\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "حذف بند إصلاح",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}/items/{{item_id}}",
+              "host": ["{{base_url}}"],
+              "path": [
+                "api",
+                "v1",
+                "repairs",
+                "{{repair_id}}",
+                "items",
+                "{{item_id}}"
+              ]
+            },
+            "description": "يسمح فقط على بند تابع لطلب DRAFT يخص الموظف الحالي.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{auth_token}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
