@@ -24,10 +24,10 @@ app.use(express.json({ limit: '10kb' }));
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
 // ===== Health Check =====
-app.get('/health', (req, res) => {
+app.get('/', (req, res) => {
   res.status(200).json({
     success: true,
-    message: 'Alghalib API is running',
+    message: 'Alghalib API  Version v1 is running',
     timestamp: new Date().toISOString(),
   });
 });
