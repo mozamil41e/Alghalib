@@ -28,7 +28,7 @@ const sanitizeUser = user => {
  * تسجيل الدخول
  */
 export const login = async ({ username, password }) => {
-  const [rows] = await pool.query(
+  const [rows] = await pool.execute(
     'SELECT id, name, username, password, role, is_active FROM users WHERE username = ? LIMIT 1',
     [username]
   );
@@ -58,7 +58,7 @@ export const login = async ({ username, password }) => {
  */
 export const register = async ({ name, username, password, role }) => {
   // التحقق من التكرار
-  const [existing] = await pool.query(
+  const [existing] = await pool.execute(
     'SELECT id FROM users WHERE username = ? LIMIT 1',
     [username]
   );
@@ -69,12 +69,12 @@ export const register = async ({ name, username, password, role }) => {
 
   const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
 
-  const [result] = await pool.query(
+  const [result] = await pool.execute(
     'INSERT INTO users (name, username, password, role) VALUES (?, ?, ?, ?)',
     [name, username, hashedPassword, role || 'mechanic']
   );
 
-  const [rows] = await pool.query(
+  const [rows] = await pool.execute(
     'SELECT id, name, username, role, is_active, created_at FROM users WHERE id = ?',
     [result.insertId]
   );
@@ -86,7 +86,7 @@ export const register = async ({ name, username, password, role }) => {
  * جلب بيانات المستخدم الحالي
  */
 export const getMe = async userId => {
-  const [rows] = await pool.query(
+  const [rows] = await pool.execute(
     'SELECT id, name, username, role, is_active, created_at FROM users WHERE id = ? LIMIT 1',
     [userId]
   );
