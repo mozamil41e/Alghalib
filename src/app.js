@@ -33,7 +33,7 @@ app.get('/health', (req, res) => {
 });
 
 // ===== API Routes =====
-app.use('/api', routes);
+app.use(`/api/${process.env.API_VERSION}`, routes);
 
 // ===== 404 + Error Handling =====
 app.use(notFound);

@@ -55,7 +55,7 @@ export const validateRegister = (req, res, next) => {
     });
   }
 
-  const allowedRoles = ['admin', 'mechanic', 'receptionist'];
+  const allowedRoles = ['admin', 'mechanic'];
   if (role && !allowedRoles.includes(role)) {
     errors.push({
       field: 'role',
