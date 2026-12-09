@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alghalib Workshop API - التوثيق</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-light: #334155;
+      --border: #475569;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --get: #10b981;
+      --post: #3b82f6;
+      --patch: #f59e0b;
+      --delete: #ef4444;
+      --code-bg: #0b1220;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+      padding: 3rem 2rem;
+      text-align: center;
+      border-bottom: 3px solid var(--primary);
+    }
+
+    header h1 {
+      font-size: 2.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    .info-box {
+      background: var(--surface);
+      border-right: 4px solid var(--primary);
+      padding: 1.5rem;
+      border-radius: 8px;
+      margin-bottom: 2rem;
+    }
+
+    .info-box h2 {
+      margin-bottom: 1rem;
+      font-size: 1.3rem;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .info-item {
+      background: var(--code-bg);
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+    }
+
+    .info-item strong {
+      color: var(--primary);
+      display: block;
+      font-size: 0.85rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .info-item code {
+      font-family: 'Consolas', monospace;
+      color: #fbbf24;
+      direction: ltr;
+      display: inline-block;
+    }
+
+    section {
+      margin-bottom: 3rem;
+    }
+
+    section > h2 {
+      font-size: 1.8rem;
+      margin-bottom: 1.5rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .endpoint {
+      background: var(--surface);
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .endpoint-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 1.5rem;
+      background: var(--surface-light);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .endpoint-header:hover {
+      background: #3e4f66;
+    }
+
+    .method {
+      font-weight: bold;
+      padding: 0.25rem 0.75rem;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      color: white;
+      min-width: 70px;
+      text-align: center;
+    }
+
+    .method.GET    { background: var(--get); }
+    .method.POST   { background: var(--post); }
+    .method.PATCH  { background: var(--patch); }
+    .method.DELETE { background: var(--delete); }
+
+    .path {
+      font-family: 'Consolas', monospace;
+      direction: ltr;
+      color: var(--text);
+      flex: 1;
+      font-size: 0.95rem;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 12px;
+      background: #334155;
+      color: var(--text-muted);
+    }
+
+    .badge.auth {
+      background: #7c2d12;
+      color: #fed7aa;
+    }
+
+    .endpoint-body {
+      display: none;
+      padding: 1.5rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .endpoint.open .endpoint-body {
+      display: block;
+    }
+
+    .endpoint-body h4 {
+      color: var(--primary);
+      margin: 1rem 0 0.5rem;
+      font-size: 1rem;
+    }
+
+    .endpoint-body h4:first-child {
+      margin-top: 0;
+    }
+
+    pre {
+      background: var(--code-bg);
+      padding: 1rem;
+      border-radius: 6px;
+      overflow-x: auto;
+      direction: ltr;
+      text-align: left;
+      font-family: 'Consolas', monospace;
+      font-size: 0.85rem;
+      border: 1px solid var(--border);
+      margin-bottom: 1rem;
+    }
+
+    .desc {
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+
+    .required {
+      color: #f87171;
+      font-size: 0.8rem;
+    }
+
+    .optional {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--border);
+      text-align: right;
+    }
+
+    th {
+      background: var(--surface-light);
+      color: var(--primary);
+    }
+
+    .back-to-top {
+      position: fixed;
+      bottom: 2rem;
+      left: 2rem;
+      background: var(--primary);
+      color: white;
+      padding: 0.75rem 1rem;
+      border-radius: 50%;
+      text-decoration: none;
+      font-size: 1.2rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    @media (max-width: 768px) {
+      .endpoint-header { flex-wrap: wrap; }
+      .path { font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🚗 Alghalib Workshop API</h1>
+  <p>توثيق واجهة برمجة التطبيقات لإدارة ورشة الميكانيكا</p>
+</header>
+
+<div class="container">
+
+  <!-- ===== معلومات عامة ===== -->
+  <div class="info-box">
+    <h2>📋 معلومات عامة</h2>
+    <div class="info-grid">
+      <div class="info-item">
+        <strong>Base URL</strong>
+        <code>http://localhost:3000</code>
+      </div>
+      <div class="info-item">
+        <strong>API Prefix</strong>
+        <code>/api/v1</code>
+      </div>
+      <div class="info-item">
+        <strong>Authentication</strong>
+        <code>Bearer Token (JWT)</code>
+      </div>
+      <div class="info-item">
+        <strong>Content-Type</strong>
+        <code>application/json</code>
+      </div>
+    </div>
+    <p style="margin-top: 1rem; color: var(--text-muted);">
+      ⚠️ ملاحظة: الـ Base URL الفعلي في التنفيذ الحالي هو <code style="direction:ltr;display:inline">/api</code> بدون <code style="direction:ltr;display:inline">/v1</code>.
+      هذه الصفحة توثّق التصميم المقترح، وقد تحتاج إلى تعديل المسارات حسب التنفيذ النهائي.
+    </p>
+  </div>
+
+  <!-- ===== Authentication ===== -->
+  <section>
+    <h2>🔐 Authentication</h2>
+
+    <!-- Login -->
+    <div class="endpoint" onclick="toggle(this)">
+      <div class="endpoint-header">
+        <span class="method POST">POST</span>
+        <span class="path">/api/v1/auth/login</span>
+        <span class="badge">Public</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="desc">تسجيل دخول المدير أو الموظف. عند النجاح يُرجَع JWT token يُستخدم في الطلبات المحمية.</p>
+        <h4>Request Body</h4>
+        <table>
+          <tr><th>الحقل</th><th>النوع</th><th>مطلوب</th><th>الوصف</th></tr>
+          <tr><td><code>username</code></td><td>string</td><td><span class="required">نعم</span></td><td>اسم المستخدم</td></tr>
+          <tr><td><code>password</code></td><td>string</td><td><span class="required">نعم</span></td><td>كلمة المرور</td></tr>
+        </table>
+        <h4>Example Request</h4>
+        <pre>{
+  "username": "admin1",
+  "password": "Admin@123"
+}</pre>
+        <h4>Example Response (200)</h4>
+        <pre>{
+  "success": true,
+  "message": "تم تسجيل الدخول بنجاح",
+  "data": {
+    "token": "eyJhbGciOiJIUzI1NiIs...",
+    "user": {
+      "id": 1,
+      "name": "المدير",
+      "username": "admin1",
+      "role": "admin",
+      "is_active": 1
+    }
+  }
+}</pre>
+      </div>
+    </div>
+
+    <!-- Me -->
+    <div class="endpoint" onclick="toggle(this)">
+      <div class="endpoint-header">
+        <span class="method GET">GET</span>
+        <span class="path">/api/v1/auth/me</span>
+        <span class="badge auth">🔒 Auth</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="desc">إرجاع بيانات المستخدم الحالي (المستخرج من الـ token).</p>
+        <h4>Headers</h4>
+        <pre>Authorization: Bearer &lt;token&gt;</pre>
+        <h4>Example Response (200)</h4>
+        <pre>{
+  "success": true,
+  "data": {
+    "id": 1,
+    "name": "المدير",
+    "username": "admin1",
+    "role": "admin",
+    "is_active": 1,
+    "created_at": "2026-12-09T..."
+  }
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Users ===== -->
+  <section>
+    <h2>👥 Users (Admin فقط)</h2>
+
+    <!-- List Users -->
+    <div class="endpoint" onclick="toggle(this)">
+      <div class="endpoint-header">
+        <span class="method GET">GET</span>
+        <span class="path">/api/v1/users</span>
+        <span class="badge auth">🔒 Admin</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="desc">عرض قائمة جميع المستخدمين (بدون كلمات المرور).</p>
+      </div>
+    </div>
+
+    <!-- Get User -->
+    <div class="endpoint" onclick="toggle(this)">
+      <div class="endpoint-header">
+        <span class="method GET">GET</span>
+        <span class="path">/api/v1/users/:id</span>
+        <span class="badge auth">🔒 Admin</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="desc">عرض بيانات مستخدم محدد بواسطة ID.</p>
+      </div>
+    </div>
+
+    <!-- Update User -->
+    <div class="endpoint" onclick="toggle(this)">
+      <div class="endpoint-header">
+        <span class="method PATCH">PATCH</span>
+        <span class="path">/api/v1/users/:id</span>
+        <span class="badge auth">🔒 Admin</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="desc">تعديل بيانات مستخدم. كل الحقول اختيارية، ويجب توفير حقل واحد على الأقل.</p>
+        <h4>Request Body</h4>
+        <table>
+          <tr><th>الحقل</th><th>النوع</th><th>مطلوب</th><th>الوصف</th></tr>
+          <tr><td><code>name</code></td><td>string</td><td><span class="optional">اختياري</span></td><td>الاسم (3 أحرف على الأقل)</td></tr>
+          <tr><td><code>password</code></td><td>string</td><td><span class="optional">اختياري</span></td><td>كلمة المرور (6 أحرف على الأقل)</td></tr>
+          <tr><td><code>role</code></td><td>string</td><td><span class="optional">اختياري</span></td><td>admin / mechanic / receptionist</td></tr>
+          <tr><td><code>is_active</code></td><td>boolean</td><td><span class="optional">اختياري</span></td><td>تفعيل/تعطيل الحساب</td></tr>
+        </table>
+        <h4>Example Request</h4>
+        <pre>{
+  "name": "محمد الميكانيكي",
+  "is_active": false
+}</pre>
+      </div>
+    </div>
+
+    <!-- Deactivate User -->
+    <div class="endpoint" onclick="toggle(this)">
+      <div class="endpoint-header">
+        <span class="method DELETE">DELETE</span>
+        <span class="path">/api/v1/users/:id</span>
+        <span class="badge auth">🔒 Admin</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="desc">تعطيل حساب مستخدم (soft delete). لا يمكن تعطيل آخر admin في النظام.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Repairs ===== -->
+  <section>
+    <h2>🔧 Repairs (طلبات الإصلاح)</h2>
+
+    <!-- Create Repair -->
+    <div class="endpoint" onclick="toggle(this)">
+      <div class="endpoint-header">
+        <span class="method POST">POST</span>
+        <span class="path">/api/v1/repairs</span>
+        <span class="badge auth">🔒 Auth</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="desc">إنشاء طلب إصلاح جديد بحالة <code>pending</code>.</p>
+        <h4>Request Body</h4>
+        <table>
+          <tr><th>الحقل</th><th>النوع</th><th>مطلوب</th><th>الوصف</th></tr>
+          <tr><td><code>name_car</code></td><td>string</td><td><span class="required">نعم</span></td><td>اسم السيارة</td></tr>
+          <tr><td><code>number_car</code></td><td>string</td><td><span class="required">نعم</span></td><td>رقم اللوحة</td></tr>
+          <tr><td><code>owner</code></td><td>string</td><td><span class="required">نعم</span></td><td>اسم المالك</td></tr>
+          <tr><td><code>whatsapp_number</code></td><td>string</td><td><span class="required">نعم</span></td><td>رقم الواتساب</td></tr>
+          <tr><td><code>description</code></td><td>string</td><td><span class="optional">اختياري</span></td><td>وصف المشكلة</td></tr>
+        </table>
+        <h4>Example Request</h4>
+        <pre>{
+  "name_car": "Toyota Corolla",
+  "number_car": "ABC 1234",
+  "owner": "محمد أحمد",
+  "whatsapp_number": "0501234567",
+  "description": "صوت غير طبيعي في المحرك"
+}</pre>
+      </div>
+    </div>
+
+    <!-- List Repairs -->
+    <div class="endpoint" onclick="toggle(this)">
+      <div class="endpoint-header">
+        <span class="method GET">GET</span>
+        <span class="path">/api/v1/repairs</span>
+        <span class="badge auth">🔒 Auth</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="desc">عرض طلبات الإصلاح. الـ Admin يرى الكل، الموظف يرى طلباته فقط.</p>
+        <h4>Query Parameters (اختياري)</h4>
+        <table>
+          <tr><th>المعامل</th><th>الوصف</th></tr>
+          <tr><td><code>status</code></td><td>pending / in_progress / completed / cancelled</td></tr>
+          <tr><td><code>page</code></td><td>رقم الصفحة</td></tr>
+          <tr><td><code>limit</code></td><td>عدد النتائج في الصفحة</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Get Repair -->
+    <div class="endpoint" onclick="toggle(this)">
+      <div class="endpoint-header">
+        <span class="method GET">GET</span>
+        <span class="path">/api/v1/repairs/:id</span>
+        <span class="badge auth">🔒 Auth</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="desc">عرض تفاصيل طلب إصلاح محدد، مع بنوده.</p>
+      </div>
+    </div>
+
+    <!-- Update Repair -->
+    <div class="endpoint" onclick="toggle(this)">
+      <div class="endpoint-header">
+        <span class="method PATCH">PATCH</span>
+        <span class="path">/api/v1/repairs/:id</span>
+        <span class="badge auth">🔒 Auth</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="desc">تعديل بيانات طلب إصلاح (الحقول الاختيارية فقط).</p>
+      </div>
+    </div>
+
+    <!-- Complete Repair -->
+    <div class="endpoint" onclick="toggle(this)">
+      <div class="endpoint-header">
+        <span class="method PATCH">PATCH</span>
+        <span class="path">/api/v1/repairs/:id/complete</span>
+        <span class="badge auth">🔒 Auth</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="desc">إكمال الطلب (تحويل الحالة إلى <code>completed</code>). يجب أن يحتوي على بند واحد على الأقل.</p>
+      </div>
+    </div>
+
+    <!-- Delete Repair -->
+    <div class="endpoint" onclick="toggle(this)">
+      <div class="endpoint-header">
+        <span class="method DELETE">DELETE</span>
+        <span class="path">/api/v1/repairs/:id</span>
+        <span class="badge auth">🔒 Admin</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="desc">حذف طلب إصلاح (Admin فقط). يُنفّذ حذف متسلسل للبنود المرتبطة.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Repair Items ===== -->
+  <section>
+    <h2>📦 Repair Items (بنود الإصلاح)</h2>
+
+    <div class="endpoint" onclick="toggle(this)">
+      <div class="endpoint-header">
+        <span class="method POST">POST</span>
+        <span class="path">/api/v1/repairs/:id/items</span>
+        <span class="badge auth">🔒 Auth</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="desc">إضافة بند إصلاح لطلب. المبالغ تُخزَّن بالهلالات (integer).</p>
+        <h4>Request Body</h4>
+        <table>
+          <tr><th>الحقل</th><th>النوع</th><th>مطلوب</th><th>الوصف</th></tr>
+          <tr><td><code>item</code></td><td>string</td><td><span class="required">نعم</span></td><td>اسم البند/الخدمة</td></tr>
+          <tr><td><code>unit_price</code></td><td>integer</td><td><span class="required">نعم</span></td><td>السعر بالهلالات (مثال: 15000 = 150 ريال)</td></tr>
+        </table>
+        <h4>Example Request</h4>
+        <pre>{
+  "item": "تغيير زيت المحرك",
+  "unit_price": 15000
+}</pre>
+      </div>
+    </div>
+
+    <div class="endpoint" onclick="toggle(this)">
+      <div class="endpoint-header">
+        <span class="method PATCH">PATCH</span>
+        <span class="path">/api/v1/repairs/:id/items/:itemId</span>
+        <span class="badge auth">🔒 Auth</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="desc">تعديل بند إصلاح (item / unit_price).</p>
+      </div>
+    </div>
+
+    <div class="endpoint" onclick="toggle(this)">
+      <div class="endpoint-header">
+        <span class="method DELETE">DELETE</span>
+        <span class="path">/api/v1/repairs/:id/items/:itemId</span>
+        <span class="badge auth">🔒 Auth</span>
+      </div>
+      <div class="endpoint-body">
+        <p class="desc">حذف بند إصلاح. يتم تحديث <code>total_cost</code> للطلب تلقائياً عبر trigger.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Error Responses ===== -->
+  <section>
+    <h2>⚠️ أشكال الأخطاء</h2>
+    <div class="endpoint open">
+      <div class="endpoint-body" style="display:block">
+        <h4>400 - Validation Error</h4>
+        <pre>{
+  "success": false,
+  "status": "fail",
+  "message": "بيانات غير صحيحة",
+  "errors": [
+    { "field": "username", "message": "اسم المستخدم مطلوب" }
+  ]
+}</pre>
+
+        <h4>401 - Unauthorized</h4>
+        <pre>{
+  "success": false,
+  "status": "fail",
+  "message": "يجب تسجيل الدخول للوصول لهذا المورد"
+}</pre>
+
+        <h4>403 - Forbidden</h4>
+        <pre>{
+  "success": false,
+  "status": "fail",
+  "message": "ليس لديك صلاحية للقيام بهذا الإجراء"
+}</pre>
+
+        <h4>404 - Not Found</h4>
+        <pre>{
+  "success": false,
+  "status": "fail",
+  "message": "المسار غير موجود: GET /api/unknown"
+}</pre>
+
+        <h4>409 - Conflict</h4>
+        <pre>{
+  "success": false,
+  "status": "fail",
+  "message": "اسم المستخدم مستخدم بالفعل"
+}</pre>
+
+        <h4>500 - Internal Server Error</h4>
+        <pre>{
+  "success": false,
+  "status": "error",
+  "message": "حدث خطأ في السيرفر"
+}</pre>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<a href="#" class="back-to-top" title="أعلى الصفحة">↑</a>
+
+<script>
+  function toggle(el) {
+    el.classList.toggle('open');
+  }
+</script>
+
+</body>
+</html>

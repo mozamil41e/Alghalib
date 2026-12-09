@@ -5,6 +5,11 @@ import morgan from 'morgan';
 import routes from './routes/index.js';
 import { notFound } from './middlewares/not-found.middleware.js';
 import { errorHandler } from './middlewares/error.middleware.js';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 
@@ -30,6 +35,11 @@ app.get('/', (req, res) => {
     message: 'Alghalib API  Version v1 is running',
     timestamp: new Date().toISOString(),
   });
+});
+
+// Static docs
+app.get('/docs', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'docs', 'api-documentation.html'));
 });
 
 // ===== API Routes =====

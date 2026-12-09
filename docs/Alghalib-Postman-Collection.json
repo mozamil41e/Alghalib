@@ -16,11 +16,6 @@
       "type": "string"
     },
     {
-      "key": "auth_token",
-      "value": "",
-      "type": "string"
-    },
-    {
       "key": "repair_id",
       "value": "1",
       "type": "string"
