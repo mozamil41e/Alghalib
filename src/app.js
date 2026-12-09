@@ -32,7 +32,8 @@ app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 app.get('/', (req, res) => {
   res.status(200).json({
     success: true,
-    message: 'Alghalib API  Version v1 is running',
+    message:
+      'Alghalib API  Version v1 is running successfully! & docs are available at /docs',
     timestamp: new Date().toISOString(),
   });
 });
