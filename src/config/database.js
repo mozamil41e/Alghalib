@@ -9,6 +9,7 @@ const pool = mysql.createPool({
   database: process.env.DB_NAME,
   allowPublicKeyRetrieval: true,
   waitForConnections: true,
+  maxAllowedPacket: 64 * 1024 * 1024, // 64 MB
   connectionLimit: 10,
   queueLimit: 0,
   charset: 'utf8mb4',
