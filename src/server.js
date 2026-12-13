@@ -2,7 +2,7 @@ import 'dotenv/config';
 import app from './app.js';
 import pool from './config/database.js';
 
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 3001;
 
 // ===== اختبار اتصال DB قبل تشغيل السيرفر =====
 async function testDatabaseConnection() {

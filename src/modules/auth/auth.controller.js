@@ -35,6 +35,7 @@ export const getMe = asyncHandler(async (req, res) => {
 
   res.status(200).json({
     success: true,
+    message: 'تم جلب بيانات المستخدم الحالي بنجاح',
     data: user,
   });
 });

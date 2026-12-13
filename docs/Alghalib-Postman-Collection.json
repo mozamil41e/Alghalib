@@ -7,7 +7,7 @@
   "variable": [
     {
       "key": "base_url",
-      "value": "http://localhost:3000",
+      "value": "http://localhost:3000/api/v1",
       "type": "string"
     },
     {
@@ -36,7 +36,7 @@
       "name": "Authentication",
       "item": [
         {
-          "name": "تسجيل دخول المدير",
+          "name": "تسجيل دخول",
           "request": {
             "method": "POST",
             "header": [
@@ -50,14 +50,14 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/auth/login",
+              "raw": "{{base_url}}/auth/login",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "auth", "login"]
+              "path": ["auth", "login"]
             },
             "description": "Public. عند النجاح يُحفظ التوكن في auth_token. عدّل بيانات الدخول لتطابق حساب المدير.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"ChangeMe123!\"\n}",
+              "raw": "{\n  \"username\": \"admin@test.com\",\n  \"password\": \"password\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -83,54 +83,7 @@
           ]
         },
         {
-          "name": "تسجيل دخول الموظف",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/auth/login",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "auth", "login"]
-            },
-            "description": "Public. عند النجاح يُحفظ التوكن في auth_token. عدّل بيانات الدخول لتطابق حساب الموظف.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"employee@example.com\",\n  \"password\": \"ChangeMe123!\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (pm.response.code >= 200 && pm.response.code < 300) {",
-                  "    const json = pm.response.json();",
-                  "    const token = json?.data?.token || json?.token;",
-                  "    if (token) pm.collectionVariables.set('auth_token', token);",
-                  "    else console.warn('لم يتم العثور على token في الاستجابة. راجع شكل Login Response.');",
-                  "}"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "بيانات المستخدم الحالي - Admin",
+          "name": "بيانات المستخدم الحالي",
           "request": {
             "method": "GET",
             "header": [
@@ -140,9 +93,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/auth/me",
+              "raw": "{{base_url}}/auth/me",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "auth", "me"]
+              "path": ["auth", "me"]
             },
             "description": "يعيد بيانات المدير الحالي.",
             "auth": {
@@ -157,75 +110,34 @@
           }
         },
         {
-          "name": "بيانات المستخدم الحالي - Employee",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/auth/me",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "auth", "me"]
-            },
-            "description": "يعيد بيانات الموظف الحالي.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{auth_token}}"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "تسجيل الخروج - Admin",
+          "name": "إنشاء  مستخدم جديد",
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Accept",
                 "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/api/v1/auth/logout",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "auth", "logout"]
-            },
-            "description": "مسار مقترح لإبطال جلسة/توكن المدير إذا كان Backend يدعم logout.",
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{auth_token}}"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "تسجيل الخروج - Employee",
-          "request": {
-            "method": "POST",
-            "header": [
+              },
               {
-                "key": "Accept",
+                "key": "Content-Type",
                 "value": "application/json"
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/auth/logout",
+              "raw": "{{base_url}}/auth/register",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "auth", "logout"]
+              "path": ["auth", "register"]
             },
-            "description": "مسار مقترح لإبطال جلسة/توكن الموظف إذا كان Backend يدعم logout.",
+            "description": "انشاء مستخدم جديد بصلاحيات ادمن فقط",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"محمد أحمد\",\n  \"username\": \"mohamed_ahmed\",\n  \"password\": \"Password@123\",\n  \"role\": \"mechanic\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -257,14 +169,14 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/users",
+              "raw": "{{base_url}}/users",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "users"]
+              "path": ["users"]
             },
             "description": "ADMIN فقط. لا تسمح بإنشاء حساب Admin من هذا الطلب إلا إذا قررت ذلك صراحة.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Employee One\",\n  \"email\": \"employee@example.com\",\n  \"password\": \"ChangeMe123!\",\n  \"role\": \"EMPLOYEE\"\n}",
+              "raw": "{\n  \"name\": \"Employee One\",\n  \"username\": \"employee@example.com\",\n  \"password\": \"password\",\n  \"role\": \"mechanic\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -293,9 +205,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/users",
+              "raw": "{{base_url}}/users",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "users"]
+              "path": ["users"]
             },
             "description": "ADMIN فقط. يمكن إضافة page وlimit عند تنفيذ Pagination.",
             "auth": {
@@ -320,9 +232,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/users/{{user_id}}",
+              "raw": "{{base_url}}/users/{{user_id}}",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "users", "{{user_id}}"]
+              "path": ["users", "{{user_id}}"]
             },
             "description": "",
             "auth": {
@@ -351,14 +263,14 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/users/{{user_id}}",
+              "raw": "{{base_url}}/users/{{user_id}}",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "users", "{{user_id}}"]
+              "path": ["users", "{{user_id}}"]
             },
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Employee Updated\",\n  \"email\": \"employee.updated@example.com\"\n}",
+              "raw": "{\n  \"name\": \"Employee Updated\",\n  \"username\": \"employee.updated@example.com\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -391,9 +303,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/users/{{user_id}}/status",
+              "raw": "{{base_url}}/users/{{user_id}}/status",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "users", "{{user_id}}", "status"]
+              "path": ["users", "{{user_id}}", "status"]
             },
             "description": "ADMIN فقط. لا يُفضّل حذف حساب الموظف إذا كانت له طلبات إصلاح مرتبطة.",
             "body": {
@@ -436,9 +348,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/repairs",
+              "raw": "{{base_url}}/repairs",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "repairs"]
+              "path": ["repairs"]
             },
             "description": "ينشئ الطلب بحالة DRAFT. بيانات العميل والسيارة تحفظ داخل سجل الطلب.",
             "body": {
@@ -472,9 +384,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/repairs",
+              "raw": "{{base_url}}/repairs",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "repairs"]
+              "path": ["repairs"]
             },
             "description": "ADMIN يرى جميع الطلبات. يمكن دعم فلاتر status وpage وlimit.",
             "auth": {
@@ -499,9 +411,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}",
+              "raw": "{{base_url}}/repairs/{{repair_id}}",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "repairs", "{{repair_id}}"]
+              "path": ["repairs", "{{repair_id}}"]
             },
             "description": "",
             "auth": {
@@ -530,9 +442,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}",
+              "raw": "{{base_url}}/repairs/{{repair_id}}",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "repairs", "{{repair_id}}"]
+              "path": ["repairs", "{{repair_id}}"]
             },
             "description": "ADMIN يستطيع تعديل الطلب حتى لو كانت حالته COMPLETED.",
             "body": {
@@ -570,9 +482,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}/complete",
+              "raw": "{{base_url}}/repairs/{{repair_id}}/complete",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "repairs", "{{repair_id}}", "complete"]
+              "path": ["repairs", "{{repair_id}}", "complete"]
             },
             "description": "يحوّل الحالة إلى COMPLETED. يجب رفض الإكمال إذا لم يحتوِ الطلب على بنود.",
             "body": {
@@ -610,9 +522,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}/reopen",
+              "raw": "{{base_url}}/repairs/{{repair_id}}/reopen",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "repairs", "{{repair_id}}", "reopen"]
+              "path": ["repairs", "{{repair_id}}", "reopen"]
             },
             "description": "ADMIN فقط. يعيد الحالة إلى DRAFT ويسمح بالتعديل مجدداً.",
             "body": {
@@ -646,9 +558,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}",
+              "raw": "{{base_url}}/repairs/{{repair_id}}",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "repairs", "{{repair_id}}"]
+              "path": ["repairs", "{{repair_id}}"]
             },
             "description": "ADMIN فقط. يفضّل تنفيذ حذف متسلسل لبنود الطلب أو استخدام Transaction.",
             "auth": {
@@ -682,9 +594,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}/items",
+              "raw": "{{base_url}}/repairs/{{repair_id}}/items",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "repairs", "{{repair_id}}", "items"]
+              "path": ["repairs", "{{repair_id}}", "items"]
             },
             "description": "يُضاف البند إلى طلب الإصلاح. لا توجد أسعار في الإصدار الحالي.",
             "body": {
@@ -722,16 +634,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}/items/{{item_id}}",
+              "raw": "{{base_url}}/repairs/{{repair_id}}/items/{{item_id}}",
               "host": ["{{base_url}}"],
-              "path": [
-                "api",
-                "v1",
-                "repairs",
-                "{{repair_id}}",
-                "items",
-                "{{item_id}}"
-              ]
+              "path": ["repairs", "{{repair_id}}", "items", "{{item_id}}"]
             },
             "description": "",
             "body": {
@@ -765,16 +670,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}/items/{{item_id}}",
+              "raw": "{{base_url}}/repairs/{{repair_id}}/items/{{item_id}}",
               "host": ["{{base_url}}"],
-              "path": [
-                "api",
-                "v1",
-                "repairs",
-                "{{repair_id}}",
-                "items",
-                "{{item_id}}"
-              ]
+              "path": ["repairs", "{{repair_id}}", "items", "{{item_id}}"]
             },
             "description": "",
             "auth": {
@@ -808,9 +706,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/repairs",
+              "raw": "{{base_url}}/repairs",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "repairs"]
+              "path": ["repairs"]
             },
             "description": "ينشئ طلباً جديداً بحالة DRAFT، ويُربط تلقائياً بالمستخدم المسجل دخوله.",
             "body": {
@@ -844,9 +742,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/repairs",
+              "raw": "{{base_url}}/repairs",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "repairs"]
+              "path": ["repairs"]
             },
             "description": "يجب أن يعيد طلبات الموظف الحالي فقط، دون قبول createdBy من العميل.",
             "auth": {
@@ -871,9 +769,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}",
+              "raw": "{{base_url}}/repairs/{{repair_id}}",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "repairs", "{{repair_id}}"]
+              "path": ["repairs", "{{repair_id}}"]
             },
             "description": "يجب رفض الوصول إلى طلب أنشأه موظف آخر.",
             "auth": {
@@ -902,9 +800,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}",
+              "raw": "{{base_url}}/repairs/{{repair_id}}",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "repairs", "{{repair_id}}"]
+              "path": ["repairs", "{{repair_id}}"]
             },
             "description": "يسمح فقط إذا كان الطلب للموظف الحالي وحالته DRAFT.",
             "body": {
@@ -942,9 +840,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}/complete",
+              "raw": "{{base_url}}/repairs/{{repair_id}}/complete",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "repairs", "{{repair_id}}", "complete"]
+              "path": ["repairs", "{{repair_id}}", "complete"]
             },
             "description": "يسمح فقط لمالك الطلب إذا كان DRAFT ويحتوي على بند إصلاح واحد على الأقل.",
             "body": {
@@ -987,9 +885,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}/items",
+              "raw": "{{base_url}}/repairs/{{repair_id}}/items",
               "host": ["{{base_url}}"],
-              "path": ["api", "v1", "repairs", "{{repair_id}}", "items"]
+              "path": ["repairs", "{{repair_id}}", "items"]
             },
             "description": "يسمح فقط على طلب DRAFT يخص الموظف الحالي.",
             "body": {
@@ -1027,16 +925,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}/items/{{item_id}}",
+              "raw": "{{base_url}}/repairs/{{repair_id}}/items/{{item_id}}",
               "host": ["{{base_url}}"],
-              "path": [
-                "api",
-                "v1",
-                "repairs",
-                "{{repair_id}}",
-                "items",
-                "{{item_id}}"
-              ]
+              "path": ["repairs", "{{repair_id}}", "items", "{{item_id}}"]
             },
             "description": "يسمح فقط على بند تابع لطلب DRAFT يخص الموظف الحالي.",
             "body": {
@@ -1070,16 +961,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/api/v1/repairs/{{repair_id}}/items/{{item_id}}",
+              "raw": "{{base_url}}/repairs/{{repair_id}}/items/{{item_id}}",
               "host": ["{{base_url}}"],
-              "path": [
-                "api",
-                "v1",
-                "repairs",
-                "{{repair_id}}",
-                "items",
-                "{{item_id}}"
-              ]
+              "path": ["repairs", "{{repair_id}}", "items", "{{item_id}}"]
             },
             "description": "يسمح فقط على بند تابع لطلب DRAFT يخص الموظف الحالي.",
             "auth": {

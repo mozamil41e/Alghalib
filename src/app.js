@@ -73,6 +73,33 @@ app.get('/', (req, res) => {
 app.get('/docs', (req, res) => {
   res.sendFile(path.join(__dirname, '..', 'docs', 'api-documentation.html'));
 });
+// ===== Static Docs =====
+app.get('/download', (req, res, next) => {
+  const filePath = path.join(
+    __dirname,
+    '..',
+    'docs',
+    'Alghalib-Postman-Collection.json'
+  );
+
+  res.download(filePath, 'Alghalib-Postman-Collection.json', err => {
+    if (err) {
+      // لو الـ headers اتبعتت، متعملش حاجة — الـ error middleware هيتولى
+      if (res.headersSent) {
+        return next(err);
+      }
+
+      // سجل الخطأ الحقيقي (للمطورين)
+      console.error('Download error:', err);
+
+      // رد للمستخدم برسالة عامة (بدون تفاصيل)
+      return res.status(500).json({
+        success: false,
+        message: 'حدث خطأ أثناء تحميل الملف.',
+      });
+    }
+  });
+});
 
 // ===== Rate Limiting =====
 app.use('/api', globalLimiter); // limiter عام لكل الـ API
