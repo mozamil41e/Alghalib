@@ -155,46 +155,6 @@
       "name": "Users - Admin",
       "item": [
         {
-          "name": "إضافة موظف",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/users",
-              "host": ["{{base_url}}"],
-              "path": ["users"]
-            },
-            "description": "ADMIN فقط. لا تسمح بإنشاء حساب Admin من هذا الطلب إلا إذا قررت ذلك صراحة.",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"Employee One\",\n  \"username\": \"employee@example.com\",\n  \"password\": \"password\",\n  \"role\": \"mechanic\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{auth_token}}"
-                }
-              ]
-            }
-          }
-        },
-        {
           "name": "عرض الموظفين",
           "request": {
             "method": "GET",
@@ -289,9 +249,9 @@
           }
         },
         {
-          "name": "تفعيل / تعطيل موظف",
+          "name": "تفعيل / تعطيل موظف/ حزف ناعم",
           "request": {
-            "method": "PATCH",
+            "method": "DELETE",
             "header": [
               {
                 "key": "Accept",
@@ -303,9 +263,9 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/users/{{user_id}}/status",
+              "raw": "{{base_url}}/users/{{user_id}}",
               "host": ["{{base_url}}"],
-              "path": ["users", "{{user_id}}", "status"]
+              "path": ["users", "{{user_id}}"]
             },
             "description": "ADMIN فقط. لا يُفضّل حذف حساب الموظف إذا كانت له طلبات إصلاح مرتبطة.",
             "body": {
