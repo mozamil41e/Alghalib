@@ -1,0 +1,76 @@
+name: ci
+
+# Verification only: this workflow never deploys.
+# Hostinger deploys on its own when the connected branch (master) receives a push.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: lint · test (Node ${{ matrix.node }}, ${{ matrix.db.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24] # versions supported by Hostinger
+        db:
+          - name: MySQL 8.4
+            image: mysql:8.4
+            health: mysqladmin ping -h 127.0.0.1 --silent
+          - name: MariaDB 12.3
+            image: mariadb:12.3.3
+            health: healthcheck.sh --connect --innodb_initialized
+    services:
+      db:
+        image: ${{ matrix.db.image }}
+        env:
+          # A throwaway container that exists only during this job: not a secret.
+          MYSQL_ROOT_PASSWORD: ci-only-root-password
+          MARIADB_ROOT_PASSWORD: ci-only-root-password
+          MYSQL_DATABASE: alghalib_test
+          MARIADB_DATABASE: alghalib_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "${{ matrix.db.health }}"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      # The tests rebuild the tables of this *_test database on every run.
+      NODE_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: alghalib_test
+      DB_USER: root
+      DB_PASSWORD: ci-only-root-password
+      JWT_SECRET: ci-only-jwt-secret
+      JWT_EXPIRES_IN: 1h
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Fail on high/critical advisories in the packages the server runs.
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Lint (oxlint)
+        run: npm run lint
+
+      - name: Test (API against a real database)
+        run: npm test

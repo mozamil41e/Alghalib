@@ -29,3 +29,6 @@ coverage/
 
 # MySQL local data (لو حطيت داتا جوه المشروع - احتياطاً)
 mysql-data/
+
+# Test environment (holds the local test database password)
+.env.test

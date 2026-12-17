@@ -18,6 +18,7 @@ const globalLimiter = rateLimit({
   limit: 100,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
+  skip: () => process.env.NODE_ENV === 'test', // الاختبارات ترسل طلبات كثيرة من نفس العنوان
   message: {
     success: false,
     status: 'fail',
@@ -31,6 +32,7 @@ const authLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   skipSuccessfulRequests: true,
+  skip: () => process.env.NODE_ENV === 'test', // الاختبارات ترسل محاولات فاشلة كثيرة عمداً
   message: {
     success: false,
     status: 'fail',

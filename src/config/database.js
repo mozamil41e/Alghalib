@@ -1,5 +1,10 @@
 import mysql from 'mysql2/promise';
-import './env.js';
+import { isTest } from './env.js';
+
+// حارس: الاختبارات تمسح الجداول، فلا تعمل إلا على قاعدة اسمها ينتهي بـ _test
+if (isTest && !process.env.DB_NAME?.endsWith('_test')) {
+  throw new Error(`Refusing to run tests on "${process.env.DB_NAME}": use a *_test database`);
+}
 
 const pool = mysql.createPool({
   host: process.env.DB_HOST,
