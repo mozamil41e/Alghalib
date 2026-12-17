@@ -7,7 +7,12 @@ export { pool };
 
 export const api = () => request(app);
 
-export const resetUsers = () => pool.query('DELETE FROM users');
+/** يفرّغ الجداول: أوامر الإصلاح وبنودها أولاً، لأنها مرتبطة بالمستخدمين بمفتاح أجنبي */
+export async function resetUsers() {
+  await pool.query('DELETE FROM repair_items');
+  await pool.query('DELETE FROM repair_orders');
+  await pool.query('DELETE FROM users');
+}
 
 /** يضيف مستخدماً مباشرة في القاعدة (بتكلفة تشفير منخفضة لسرعة الاختبار فقط) */
 export async function createUser({
