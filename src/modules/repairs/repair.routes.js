@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as repairController from './repair.controller.js';
+import repairItemRoutes from './repair-item.routes.js';
 import { authenticate } from '../../middlewares/auth.middleware.js';
 import { restrictTo } from '../../middlewares/role.middleware.js';
 import {
@@ -12,6 +13,12 @@ const router = Router();
 
 // كل مسارات repairs محمية (أي مستخدم مسجل)
 router.use(authenticate);
+
+// ===== Repair Items (nested routes) =====
+// لازم يكون قبل باقي routes عشان ميتعارضش
+router.use('/:id/items', repairItemRoutes);
+
+// ===== Repairs =====
 
 // GET /api/repairs
 router.get('/', repairController.getAllRepairs);
