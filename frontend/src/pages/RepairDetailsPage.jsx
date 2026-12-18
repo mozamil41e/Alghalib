@@ -38,7 +38,7 @@ export default function RepairDetailsPage() {
     return (
       <>
         <TopBar title={t('details.title')} />
-        <main className="mx-auto max-w-2xl px-lg py-2xl">
+        <main className="mx-auto max-w-page px-lg py-2xl">
           <ErrorState error={error} onRetry={error.status === 404 || error.status === 403 ? undefined : reload} retryLabel={t('common.retry')} />
         </main>
       </>
@@ -91,7 +91,7 @@ export default function RepairDetailsPage() {
   return (
     <>
       <TopBar title={t('details.title')} />
-      <main className="mx-auto flex w-full max-w-2xl flex-col gap-lg px-lg py-2xl">
+      <main className="mx-auto flex w-full max-w-page flex-col gap-lg px-lg py-2xl">
         {/* الرأس */}
         <Card className="flex flex-col gap-md p-lg">
           <div className="flex items-start justify-between gap-md">
@@ -391,7 +391,7 @@ function DetailsSkeleton({ title }) {
   return (
     <>
       <TopBar title={title} />
-      <main className="mx-auto flex max-w-2xl flex-col gap-lg px-lg py-2xl" aria-busy="true">
+      <main className="mx-auto flex max-w-page flex-col gap-lg px-lg py-2xl" aria-busy="true">
         <Skeleton className="h-32" />
         <Skeleton className="h-48" />
         <Skeleton className="h-40" />

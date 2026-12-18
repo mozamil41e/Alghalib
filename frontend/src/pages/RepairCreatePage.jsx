@@ -50,7 +50,7 @@ export default function RepairCreatePage() {
   return (
     <>
       <TopBar title={t('orderForm.newTitle')} trailing={<StatusBadge status="pending" />} />
-      <form onSubmit={submit} noValidate className="mx-auto flex w-full max-w-2xl flex-col gap-xl px-lg py-2xl pb-[120px]">
+      <form onSubmit={submit} noValidate className="mx-auto flex w-full max-w-page flex-col gap-xl px-lg py-2xl pb-[120px]">
         {formError && <Alert>{formError}</Alert>}
 
         <Card className="flex flex-col gap-lg p-lg">
@@ -89,7 +89,7 @@ export default function RepairCreatePage() {
         </Card>
 
         <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-outline bg-surface-container px-lg py-md pb-[max(12px,env(safe-area-inset-bottom))]">
-          <div className="mx-auto flex max-w-2xl gap-md">
+          <div className="mx-auto flex max-w-page gap-md">
             <Button type="submit" loading={saving} icon="save" className="flex-[2]">
               {t('orderForm.save')}
             </Button>

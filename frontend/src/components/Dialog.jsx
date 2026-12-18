@@ -46,7 +46,7 @@ export default function Dialog({ open, title, onClose, children, footer }) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="flex max-h-[90dvh] w-full max-w-lg animate-enter flex-col gap-lg overflow-y-auto rounded-t-xl bg-surface-container p-2xl shadow-float outline-none sm:rounded-xl"
+        className="flex max-h-[90dvh] w-full max-w-dialog animate-enter flex-col gap-lg overflow-y-auto rounded-t-xl bg-surface-container p-2xl shadow-float outline-none sm:rounded-xl"
       >
         <h2 id={titleId} className="text-h2 font-bold">
           {title}

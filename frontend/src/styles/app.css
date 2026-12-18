@@ -42,6 +42,13 @@
   --spacing-2xl: 24px;
   --spacing-3xl: 32px;
 
+  /* عروض المحتوى بأسماء خاصة: max-w-md وأمثالها تقرأ --spacing-md (12px) في Tailwind v4 */
+  --container-form: 28rem;
+  --container-dialog: 32rem;
+  --container-nav: 36rem;
+  --container-page: 42rem;
+  --container-sheet: 48rem;
+
   --font-sans: "Cairo", system-ui, sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 

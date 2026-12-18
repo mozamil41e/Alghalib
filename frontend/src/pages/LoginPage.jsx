@@ -65,7 +65,7 @@ export default function LoginPage() {
       <form
         onSubmit={submit}
         noValidate
-        className="flex w-full max-w-md flex-col gap-lg rounded-xl border border-outline bg-surface-container p-2xl shadow-card"
+        className="flex w-full max-w-form flex-col gap-lg rounded-xl border border-outline bg-surface-container p-2xl shadow-card"
       >
         {error && <Alert>{error}</Alert>}
         {notice && <Alert tone="warning">{t(notice)}</Alert>}

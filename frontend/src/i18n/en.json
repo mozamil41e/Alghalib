@@ -144,7 +144,8 @@
     "heading": "Inspection and maintenance report",
     "itemColumn": "Item and details",
     "signature": "Technician / supervisor signature",
-    "print": "Print / PDF",
+    "print": "Print",
+    "printHint": "Print or save as PDF",
     "whatsappGreeting": "Hello {owner},",
     "whatsappIntro": "Here is the maintenance summary for your {car} ({plate}):"
   },

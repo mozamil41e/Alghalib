@@ -37,7 +37,7 @@ export default function ReportPage() {
     return (
       <>
         <TopBar title={t('report.title')} />
-        <main className="mx-auto max-w-3xl px-lg py-2xl">
+        <main className="mx-auto max-w-sheet px-lg py-2xl">
           <Skeleton className="h-[600px]" />
         </main>
       </>
@@ -47,7 +47,7 @@ export default function ReportPage() {
     return (
       <>
         <TopBar title={t('report.title')} />
-        <main className="mx-auto max-w-3xl px-lg py-2xl">
+        <main className="mx-auto max-w-sheet px-lg py-2xl">
           <ErrorState error={error} onRetry={reload} retryLabel={t('common.retry')} />
         </main>
       </>
@@ -73,7 +73,7 @@ export default function ReportPage() {
   return (
     <>
       <TopBar title={t('report.title')} back={`/repairs/${order.id}`} />
-      <main className="mx-auto w-full max-w-3xl px-lg py-2xl pb-[120px]">
+      <main className="mx-auto w-full max-w-sheet px-lg py-2xl pb-[120px]">
         <article className="print-sheet flex flex-col gap-2xl rounded-xl border border-outline bg-white p-2xl shadow-float sm:p-3xl">
           <header className="flex items-start justify-between gap-lg border-b-2 border-primary pb-lg">
             <div className="flex flex-col gap-xs">
@@ -150,7 +150,7 @@ export default function ReportPage() {
       </main>
 
       <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-outline bg-surface-container px-lg py-md pb-[max(12px,env(safe-area-inset-bottom))]">
-        <div className="mx-auto grid max-w-3xl grid-cols-3 gap-md">
+        <div className="mx-auto grid max-w-sheet grid-cols-3 gap-md">
           <Button icon="share" className="px-sm" onClick={share}>
             {t('details.share')}
           </Button>
@@ -162,7 +162,7 @@ export default function ReportPage() {
           >
             {t('details.whatsapp')}
           </Button>
-          <Button variant="secondary" icon="print" className="px-sm" onClick={() => window.print()}>
+          <Button variant="secondary" icon="print" className="px-sm" title={t('report.printHint')} onClick={() => window.print()}>
             {t('report.print')}
           </Button>
         </div>

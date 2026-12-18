@@ -84,9 +84,30 @@ Do not invent new colors, radii or font sizes: extend this file first if somethi
   --text-button: 15px; --text-button--line-height: 22px;
 }
 ```
-Fonts and icons are **self-hosted** from npm (`@fontsource/cairo`, `material-symbols`): no Google
-Fonts or Tailwind CDN, because the server's CSP allows scripts from `'self'` only, and the workshop
-network may be poor.
+Fonts and icons are **self-hosted**: no Google Fonts or Tailwind CDN, because the server's CSP
+allows scripts from `'self'` only, and the workshop network may be poor.
+- **Fonts:** `@fontsource/cairo`.
+- **Icons:** inline SVG paths generated from `@material-symbols/svg-400` by `npm run icons -w frontend`
+  into `components/icons.generated.js`. An icon font weighs about 4 MB; the SVG paths about 35 KB.
+
+**Pitfall: `max-w-*` and the spacing names.** In Tailwind v4, `max-w-md`, `max-w-lg`, `max-w-xl`
+and the like resolve to `--spacing-*` first, so `max-w-md` becomes 12px and the layout collapses.
+Widths use the named container tokens in `app.css` instead:
+
+| Token | Width |
+|---|---|
+| `--container-form` | 28rem |
+| `--container-dialog` | 32rem |
+| `--container-nav` | 36rem |
+| `--container-page` | 42rem |
+| `--container-sheet` | 48rem |
+
+These give `max-w-form`, `max-w-dialog`, `max-w-nav`, `max-w-page` and `max-w-sheet`. `max-w-6xl` is
+safe, because no spacing token has that name.
+
+**Screenshots of RTL pages:** headless Chrome with `captureBeyondViewport: true` shifts an RTL page
+sideways, so the side nav seems to vanish. Check layout with `getBoundingClientRect` or a viewport-only
+capture before "fixing" it.
 
 ## Icons
 Material Symbols Outlined, 20px in fields/buttons, 24px in bars/nav, `aria-hidden="true"` always;

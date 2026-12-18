@@ -172,7 +172,8 @@
     "heading": "تقرير فحص وصيانة",
     "itemColumn": "البند والوصف",
     "signature": "توقيع الفني / المشرف",
-    "print": "طباعة / PDF",
+    "print": "طباعة",
+    "printHint": "طباعة أو حفظ PDF",
     "whatsappGreeting": "مرحباً {owner}،",
     "whatsappIntro": "هذا ملخص صيانة مركبتك {car} ({plate}):"
   },

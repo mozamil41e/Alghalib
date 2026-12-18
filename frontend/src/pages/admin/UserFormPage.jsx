@@ -102,7 +102,7 @@ export default function UserFormPage() {
     return (
       <>
         <TopBar title={title} back="/admin/users" />
-        <main className="mx-auto max-w-2xl px-lg py-2xl">
+        <main className="mx-auto max-w-page px-lg py-2xl">
           <ErrorState error={loadError} />
         </main>
       </>
@@ -112,7 +112,7 @@ export default function UserFormPage() {
   return (
     <>
       <TopBar title={title} back="/admin/users" />
-      <main className="mx-auto flex w-full max-w-2xl flex-col gap-lg px-lg py-2xl">
+      <main className="mx-auto flex w-full max-w-page flex-col gap-lg px-lg py-2xl">
         {!isNew && !original ? (
           <Skeleton className="h-96" />
         ) : (

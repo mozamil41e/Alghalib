@@ -27,7 +27,7 @@ export function ToastProvider({ children }) {
         {toasts.map(t => (
           <div
             key={t.id}
-            className={`pointer-events-auto flex max-w-md animate-enter items-center gap-sm rounded-md px-lg py-md text-label shadow-float ${
+            className={`pointer-events-auto flex max-w-form animate-enter items-center gap-sm rounded-md px-lg py-md text-label shadow-float ${
               t.tone === 'error' ? 'bg-error text-on-error' : 'bg-primary text-on-primary'
             }`}
           >

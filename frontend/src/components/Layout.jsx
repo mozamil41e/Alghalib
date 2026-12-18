@@ -69,7 +69,7 @@ export default function Layout() {
         aria-label={t('nav.label')}
         className={`no-print fixed inset-x-0 bottom-0 z-30 border-t border-outline bg-surface-container pb-[env(safe-area-inset-bottom)] ${isAdmin ? 'lg:hidden' : 'lg:hidden'}`}
       >
-        <ul className="mx-auto flex max-w-xl">
+        <ul className="mx-auto flex max-w-nav">
           {items.map(item => (
             <li key={item.to} className="flex-1">
               <NavLink
@@ -98,7 +98,7 @@ export default function Layout() {
 
 /** عرض المحتوى: ضيق لشاشات الميكانيكي، وأعرض للمدير */
 export function Page({ wide = false, className = '', children }) {
-  return <main className={`mx-auto w-full px-lg py-2xl ${wide ? 'max-w-6xl' : 'max-w-2xl'} ${className}`}>{children}</main>;
+  return <main className={`mx-auto w-full px-lg py-2xl ${wide ? 'max-w-6xl' : 'max-w-page'} ${className}`}>{children}</main>;
 }
 
 /** الشريط العلوي للصفحات الفرعية */
