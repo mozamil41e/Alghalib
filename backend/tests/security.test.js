@@ -155,16 +155,14 @@ describe('web app and docs', () => {
   it('without a build, / describes the API', async () => {
     const app = createApp({ frontendDir: path.join(dir, 'missing') });
     const res = await request(app).get('/');
-    expect(res.body).toMatchObject({ success: true, docs: '/docs', health: '/api/v1/health' });
+    expect(res.body).toMatchObject({ success: true, health: '/api/v1/health' });
   });
 
-  it('serves the API docs and the Postman collection', async () => {
-    const docs = await api().get('/docs');
-    expect(docs.status).toBe(200);
-    expect(docs.headers['content-type']).toContain('text/html');
-
-    const collection = await api().get('/download');
-    expect(collection.status).toBe(200);
-    expect(collection.headers['content-disposition']).toContain('Alghalib-Postman-Collection.json');
+  it('has no public docs page: /docs is a web app route', async () => {
+    const app = createApp({ frontendDir: dir });
+    const res = await request(app).get('/docs');
+    expect(res.headers['content-type']).toContain('text/html');
+    expect(res.text).toContain('<title>Alghalib</title>');
+    expect((await request(app).get('/download')).text).toContain('<title>Alghalib</title>');
   });
 });

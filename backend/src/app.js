@@ -11,7 +11,6 @@ import { language } from './middlewares/language.middleware.js';
 import { errorHandler, notFound } from './middlewares/error.middleware.js';
 import ApiError from './utils/ApiError.js';
 
-const docsDir = path.join(backendRoot, 'docs');
 const frontendDist = path.join(backendRoot, '..', 'frontend', 'dist');
 const WINDOW_MS = 15 * 60 * 1000;
 
@@ -68,16 +67,8 @@ export function createApp({ rateLimits = !isTest, origins = corsOrigins(), front
   app.use('/api/v1', routes);
   app.use('/api', notFound);
 
-  // توثيق الـ API ومجموعة Postman
-  app.get('/docs', (req, res) => res.sendFile(path.join(docsDir, 'api-documentation.html')));
-  app.get('/docs/docs.js', (req, res) => res.sendFile(path.join(docsDir, 'docs.js')));
-  app.get('/download', (req, res, next) => {
-    res.download(path.join(docsDir, 'Alghalib-Postman-Collection.json'), 'Alghalib-Postman-Collection.json', err => {
-      if (err) next(err);
-    });
-  });
-
   // واجهة React المبنية (npm run build)، وكل مسار GET آخر يرجع إلى index.html
+  // (ومنه /docs: صفحة التوثيق داخل الواجهة، ومحتواها من /api/v1/docs للمدير فقط)
   const indexHtml = path.join(frontendDir, 'index.html');
   if (fs.existsSync(indexHtml)) {
     app.use(
@@ -98,7 +89,7 @@ export function createApp({ rateLimits = !isTest, origins = corsOrigins(), front
     });
   } else {
     app.get('/', (req, res) => {
-      res.json({ success: true, message: 'Alghalib API', docs: '/docs', health: '/api/v1/health' });
+      res.json({ success: true, message: 'Alghalib API', health: '/api/v1/health' });
     });
   }
 

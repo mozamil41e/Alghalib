@@ -7,7 +7,7 @@ description: Use for Alghalib delivery and operations - the branch → test → 
 
 - Repository: `github.com/mozamil41e/Alghalib` (public), default branch `master`.
 - **Every push to `master` deploys to Hostinger** (`https://giddy-yellow-newt-97.hostingersite.com/`). CI only verifies; it never deploys.
-- One Node app serves the API (`/api/v1`), the docs (`/docs`, `/download`) and the React build.
+- One Node app serves the API (`/api/v1`) and the React build. The API docs are a page of the React app (`/docs`), admin-only; its content comes from `GET /api/v1/docs` and the Postman file from `GET /api/v1/docs/postman` (both admin-only). There is no public docs page.
 
 ## When to use / not use
 - **Use:** CI changes, releases, hPanel settings, env vars, local DB setup, backups, incidents.
@@ -25,7 +25,7 @@ Never push to `master` directly without that approval; never deploy a red CI.
 ## Repository layout (npm workspaces)
 ```
 package.json   workspaces [backend, frontend]; scripts dev/build/start/test/lint
-backend/       API (src/, tests/, docs/), backend/.env (local only)
+backend/       API (src/, tests/), backend/.env (local only)
 frontend/      React app → frontend/dist
 ```
 - Root scripts: `npm run dev` (both), `npm run build` (frontend), `npm start` (backend server, serves `frontend/dist`), `npm test` (all workspaces), `npm run lint` (oxlint over the repo).
@@ -46,7 +46,7 @@ frontend/      React app → frontend/dist
 - The app directory is rebuilt on deploy: nothing written to disk survives (no uploads on disk).
 
 ## Post-deploy checks
-- `GET /api/v1/health` 200; `/` serves the React app; `/docs` 200; `/download` returns the collection.
+- `GET /api/v1/health` 200; `/` serves the React app; `GET /api/v1/docs` without a token is 401; `/docs` opens the sign-in page, then the docs for an admin.
 - `GET /api/v1/auth/me` without a token → 401; an unknown login → 401 (database reachable).
 - Do not create data in production to test; the owner tries real flows.
 

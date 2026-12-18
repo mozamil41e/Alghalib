@@ -8,7 +8,7 @@ description: Use for any Alghalib server-side work under backend/ - Express rout
 Express 5, ES modules, `mysql2/promise` with raw SQL (no ORM), JWT (`jsonwebtoken` + `bcryptjs`),
 `helmet`, `cors`, `express-rate-limit`. Code lives in `backend/src/`, tests in `backend/tests/`.
 The API is consumed by the React web app (same origin) **and by a Flutter app written by another
-developer**: every contract change is a breaking change for him, so document it (`backend/docs/`).
+developer**: every contract change is a breaking change for him, so document it in `src/modules/docs/api-reference.js` (the single source of the `/docs` page and the Postman collection; a test fails when an error code or endpoint is missing).
 
 ## When to use / not use
 - **Use:** new or changed endpoints, validation, permissions, business rules, error handling, auth, tests.
@@ -81,7 +81,8 @@ Users (admin): `GET /users`, `GET /users/:id`, `PATCH /users/:id`, `DELETE /user
 Repairs: `GET /repairs?status=&q=`, `GET /repairs/stats`, `GET /repairs/:id` (with `items`), `POST /repairs` (optional `items[]`), `PATCH /repairs/:id`, `PATCH /repairs/:id/complete`, `DELETE /repairs/:id` (admin).
 Items: `POST /repairs/:id/items`, `PATCH /repairs/:id/items/:itemId`, `DELETE /repairs/:id/items/:itemId`.
 Settings: `GET /settings` (signed in), `PATCH /settings` (admin). Health: `GET /health`.
-All under `/api/v1`. Outside it: `/docs`, `/download` (Postman collection) and the React app.
+Docs (admin): `GET /docs` (reference JSON), `GET /docs/postman` (collection download).
+All under `/api/v1`. Everything else is the React app (its `/docs` page is admin-only).
 
 ## Adding an endpoint (recipe)
 1. Validation function (types, lengths, normalization) in `<module>.validation.js`.
@@ -89,7 +90,7 @@ All under `/api/v1`. Outside it: `/docs`, `/download` (Postman collection) and t
 3. Controller + route (with `authenticate`/`restrictTo`).
 4. Messages in both languages; new `code` if a new failure exists.
 5. Tests in `backend/tests/<module>.test.js`: success, validation 400, 401, 403 (other mechanic), 404, each rule.
-6. Update `backend/docs/api-documentation.html` and regenerate the Postman collection; tell the mobile developer.
+6. Update `src/modules/docs/api-reference.js` (fields, example, errors); the `/docs` page and Postman follow. Tell the mobile developer.
 
 ## Tests
 - Vitest + supertest against the real `alghalib_test` database (`backend/.env.test` locally, workflow env in CI); global setup runs the migrations on an emptied test DB. Files run one after another.
@@ -109,4 +110,4 @@ All under `/api/v1`. Outside it: `/docs`, `/download` (Postman collection) and t
 - [ ] `npm run lint` clean, `npm test -w backend` green, new rules have tests.
 - [ ] Response shape and `code`s unchanged or documented; both languages present.
 - [ ] Prepared statements only; transactions where a read decides a write.
-- [ ] Docs page and Postman updated for any contract change.
+- [ ] `api-reference.js` updated for any contract change.

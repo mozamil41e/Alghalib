@@ -24,6 +24,7 @@ const ar = {
   'items.delete': 'تم حذف البند بنجاح',
   'settings.get': 'تم جلب إعدادات الورشة بنجاح',
   'settings.update': 'تم تحديث إعدادات الورشة بنجاح',
+  'docs.get': 'تم جلب توثيق الـ API بنجاح',
 
   // ===== رموز الأخطاء =====
   VALIDATION_ERROR: 'بيانات غير صحيحة',
@@ -120,6 +121,7 @@ const en = {
   'items.delete': 'Item deleted successfully',
   'settings.get': 'Workshop settings fetched successfully',
   'settings.update': 'Workshop settings updated successfully',
+  'docs.get': 'API documentation fetched successfully',
 
   VALIDATION_ERROR: 'Invalid data',
   NO_FIELDS: 'Nothing to update',

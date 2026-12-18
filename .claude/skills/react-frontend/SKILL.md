@@ -95,3 +95,9 @@ api.interceptors.response.use(r => r, err => {
 - [ ] Both languages, both directions; texts from the i18n files only.
 - [ ] Loading, empty, error states; buttons disabled while submitting.
 - [ ] Tests and build pass; no console errors; no inline scripts.
+
+## API docs page (`/docs`)
+- Route `/docs` behind the admin guard: not signed in → `/login` then back to `/docs`; a mechanic → forbidden screen.
+- Content from `GET /api/v1/docs` (admin-only), never bundled: the JS bundle is public, the docs are not.
+- Same design system as the app (ui-ux skill): groups as sections, endpoint cards with method chip, path (LTR island), access badge, fields table, example request/response (`<pre dir="ltr">`), error codes; search box; follows the UI language (`title.ar` / `title.en`).
+- "Download Postman" fetches `/api/v1/docs/postman` with the token as a blob and saves it (a plain link would carry no token).
