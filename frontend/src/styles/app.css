@@ -1,0 +1,147 @@
+@import "tailwindcss";
+@import "@fontsource/cairo/arabic-400.css";
+@import "@fontsource/cairo/arabic-600.css";
+@import "@fontsource/cairo/arabic-700.css";
+@import "@fontsource/cairo/latin-400.css";
+@import "@fontsource/cairo/latin-600.css";
+@import "@fontsource/cairo/latin-700.css";
+
+/* رموز التصميم المعتمدة (ui-ux skill). لا ألوان ولا أحجام خارجها */
+@theme {
+  --color-primary: #151515;
+  --color-on-primary: #fff;
+  --color-secondary: #68745a;
+  --color-on-secondary: #fff;
+  --color-gold: #c5a253;
+  --color-surface: #f4f2ed;
+  --color-on-surface: #151515;
+  --color-surface-container: #fff;
+  --color-on-surface-variant: #666;
+  --color-outline: #e8e8e5;
+  --color-error: #b3362b;
+  --color-on-error: #fff;
+  --color-status-draft: #b86e14;
+  --color-status-draft-bg: #fbf0e1;
+  --color-status-progress: #2f6690;
+  --color-status-progress-bg: #e6eff6;
+  --color-status-completed: #2e7d4f;
+  --color-status-completed-bg: #e4f2ea;
+  --color-status-cancelled: #b3362b;
+  --color-status-cancelled-bg: #f8e6e4;
+
+  --radius: 12px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 20px;
+  --spacing-2xl: 24px;
+  --spacing-3xl: 32px;
+
+  --font-sans: "Cairo", system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --text-display: 28px;
+  --text-display--line-height: 40px;
+  --text-h1: 22px;
+  --text-h1--line-height: 32px;
+  --text-h2: 18px;
+  --text-h2--line-height: 28px;
+  --text-title: 16px;
+  --text-title--line-height: 24px;
+  --text-body: 14px;
+  --text-body--line-height: 22px;
+  --text-label: 14px;
+  --text-label--line-height: 20px;
+  --text-caption: 12px;
+  --text-caption--line-height: 18px;
+  --text-button: 15px;
+  --text-button--line-height: 22px;
+
+  --shadow-card: 0 1px 3px rgba(21, 21, 21, 0.06);
+  --shadow-float: 0 8px 24px rgba(21, 21, 21, 0.12);
+
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --animate-enter: enter 240ms var(--ease-enter);
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-surface);
+    color: var(--color-on-surface);
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    min-height: 100dvh;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role="button"],
+  a {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* جزيرة اتجاه يسار-يمين للأرقام واللوحات والهواتف */
+  .ltr {
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* التقرير: A4 بلا أشرطة ولا أزرار */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-sheet {
+    box-shadow: none !important;
+    border: 0 !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .print-avoid-break {
+    break-inside: avoid;
+  }
+}

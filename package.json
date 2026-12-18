@@ -4,7 +4,8 @@
   "private": true,
   "description": "Alghalib workshop management: Express + MySQL API (backend/) and React web app (frontend/)",
   "workspaces": [
-    "backend"
+    "backend",
+    "frontend"
   ],
   "engines": {
     "node": ">=22"
