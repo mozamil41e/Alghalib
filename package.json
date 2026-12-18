@@ -12,6 +12,7 @@
   },
   "scripts": {
     "dev": "npm run dev -w backend",
+    "dev:web": "npm run dev -w frontend",
     "start": "npm start -w backend",
     "build": "npm run build --workspaces --if-present",
     "test": "npm test --workspaces --if-present",
