@@ -1,6 +1,6 @@
 import { formatDate } from './format.js';
 
-/** رسالة واتساب للعميل: ملخص الطلب وبنوده */
+/** رسالة واتساب للعميل: ملخص الطلب ووصف المشكلة وبنوده */
 export function reportSummary(order, settings, t, lang) {
   const lines = [
     t('report.whatsappGreeting', { owner: order.owner }),
@@ -10,6 +10,9 @@ export function reportSummary(order, settings, t, lang) {
     `${t('details.statusSection')}: ${t(`status.${order.status}`)}`,
     `${t('details.createdAt')}: ${formatDate(order.created_at, lang, { time: false })}`,
   ];
+  if (order.description?.trim()) {
+    lines.push('', `${t('orderForm.description')}: ${order.description.trim()}`);
+  }
   if (order.items.length) {
     lines.push('', `${t('items.section')}:`);
     order.items.forEach((item, i) => lines.push(`${i + 1}. ${item.item}${item.description ? ` — ${item.description}` : ''}`));

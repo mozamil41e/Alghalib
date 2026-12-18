@@ -9,6 +9,7 @@ import { displayPhone, digitsOnly, localDigits, whatsappLink } from '../src/util
 import { canChangeStatus, canEditOrder, canReopen, completeBlockReason } from '../src/utils/permissions.js';
 import { normalizeError } from '../src/services/api.js';
 import { initials } from '../src/utils/format.js';
+import { reportSummary } from '../src/utils/report.js';
 
 const SRC = path.resolve(import.meta.dirname, '../src');
 const sources = () =>
@@ -96,5 +97,30 @@ describe('errors and formatting', () => {
 
   it('builds avatar initials from the first two words', () => {
     expect(initials('محمد علي الأحمد')).toBe('م ع');
+  });
+});
+
+describe('whatsapp / share summary', () => {
+  const t = (key, vars) => translate(key, vars, 'ar');
+  const order = {
+    owner: 'مازن',
+    name_car: 'لكزس',
+    number_car: 'HAR 2026',
+    repair_number: 'WS-2026-00001',
+    status: 'completed',
+    created_at: '2026-12-18T10:00:00.000Z',
+    description: 'صوت في المحرك',
+    items: [{ item: 'تغيير زيت', description: null }],
+  };
+
+  it('includes the problem description before the items', () => {
+    const text = reportSummary(order, null, t, 'ar');
+    expect(text).toContain('وصف المشكلة: صوت في المحرك');
+    expect(text.indexOf('وصف المشكلة')).toBeLessThan(text.indexOf('1. تغيير زيت'));
+  });
+
+  it('leaves the line out when there is no description', () => {
+    expect(reportSummary({ ...order, description: null }, null, t, 'ar')).not.toContain('وصف المشكلة');
+    expect(reportSummary({ ...order, description: '  ' }, null, t, 'ar')).not.toContain('وصف المشكلة');
   });
 });
