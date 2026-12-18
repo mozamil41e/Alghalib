@@ -100,7 +100,7 @@ CI يشغّل على كل push وpull request:
 
 | الإعداد في hPanel | القيمة |
 |---|---|
-| أمر البناء | `npm run build` |
+| أمر البناء | لا شيء: إعداد Express في hPanel لا يعرض أمر بناء، فـ `postinstall` يبني الواجهة بعد `npm install` |
 | أمر التشغيل | `npm start` |
 | المتغيرات | `NODE_ENV=production`، و`DB_*`، و`JWT_SECRET`، و`TRUST_PROXY` |
 

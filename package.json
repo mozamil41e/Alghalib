@@ -15,6 +15,7 @@
     "dev:web": "npm run dev -w frontend",
     "start": "npm start -w backend",
     "build": "npm run build --workspaces --if-present",
+    "postinstall": "npm run build -w frontend",
     "test": "npm test --workspaces --if-present",
     "lint": "oxlint ."
   },
