@@ -1,146 +1,89 @@
-import bcrypt from 'bcryptjs';
 import pool from '../../config/database.js';
 import ApiError from '../../utils/ApiError.js';
+import { withTransaction } from '../../utils/transaction.js';
+import { publicUser } from '../../middlewares/auth.middleware.js';
+import { hashPassword } from '../auth/auth.service.js';
 
-const SALT_ROUNDS = 12;
+const USER_COLUMNS = 'id, name, username, role, is_active, created_at, updated_at';
 
-/**
- * جلب جميع المستخدمين (بدون password)
- */
-export const getAllUsers = async () => {
-  const [rows] = await pool.execute(
-    'SELECT id, name, username, role, is_active, created_at, updated_at FROM users ORDER BY created_at DESC'
-  );
-  return rows;
-};
+export async function listUsers() {
+  const [rows] = await pool.execute(`SELECT ${USER_COLUMNS} FROM users ORDER BY role, name, id`);
+  return rows.map(publicUser);
+}
 
-/**
- * جلب مستخدم واحد بالـ id (بدون password)
- */
-export const getUserById = async id => {
-  const [rows] = await pool.execute(
-    'SELECT id, name, username, role, is_active, created_at, updated_at FROM users WHERE id = ? LIMIT 1',
-    [id]
-  );
-
-  if (!rows[0]) {
-    throw ApiError.notFound('المستخدم غير موجود');
-  }
-
-  return rows[0];
-};
+export async function getUser(id) {
+  const [rows] = await pool.execute(`SELECT ${USER_COLUMNS} FROM users WHERE id = ? LIMIT 1`, [id]);
+  if (!rows[0]) throw ApiError.notFound('USER_NOT_FOUND');
+  return publicUser(rows[0]);
+}
 
 /**
- * تعديل مستخدم (تعديل ديناميكي — كل الحقول اختيارية)
+ * تعديل مستخدم. في معاملة: صفوف المدراء تُقفل أولاً (بترتيب id، فلا deadlock) ثم المستهدف،
+ * فلا يزيل طلبان متزامنان آخر مدير نشط.
  */
-export const updateUser = async (id, data, currentUserId) => {
-  // 1. جلب المستخدم الحالي
-  const [rows] = await pool.execute(
-    'SELECT id, name, username, role, is_active FROM users WHERE id = ? LIMIT 1',
-    [id]
+export async function updateUser(id, data, actor) {
+  if (id === actor.id) {
+    if (data.is_active === false) throw ApiError.conflict('SELF_DEACTIVATE');
+    if (data.role !== undefined && data.role !== actor.role) throw ApiError.conflict('SELF_ROLE_CHANGE');
+  }
+
+  const passwordHash = data.password !== undefined ? await hashPassword(data.password) : undefined;
+
+  try {
+    await withTransaction(async conn => {
+      const target = await lockTarget(conn, id);
+      const losesAdmin =
+        target.role === 'admin' &&
+        target.is_active &&
+        ((data.role !== undefined && data.role !== 'admin') || data.is_active === false);
+      if (losesAdmin) await assertAnotherActiveAdmin(conn, id);
+
+      const sets = [];
+      const values = [];
+      for (const column of ['name', 'username', 'role', 'is_active']) {
+        if (data[column] !== undefined) {
+          sets.push(`${column} = ?`);
+          values.push(data[column]);
+        }
+      }
+      if (passwordHash) {
+        sets.push('password = ?');
+        values.push(passwordHash);
+      }
+      // كلمة مرور جديدة أو تعطيل: كل التوكنات القديمة تسقط
+      if (passwordHash || (data.is_active === false && target.is_active)) {
+        sets.push('token_version = token_version + 1');
+      }
+
+      if (sets.length > 0) {
+        await conn.execute(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`, [...values, id]);
+      }
+    });
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') throw ApiError.conflict('USERNAME_TAKEN');
+    throw err;
+  }
+
+  return getUser(id);
+}
+
+/** تعطيل (لا حذف: الطلبات تبقى مرتبطة بمنشئها) */
+export function deactivateUser(id, actor) {
+  return updateUser(id, { is_active: false }, actor);
+}
+
+async function lockTarget(conn, id) {
+  // المدراء أولاً بترتيب ثابت، ثم المستهدف: كل المعاملات تقفل بالترتيب نفسه
+  await conn.execute("SELECT id FROM users WHERE role = 'admin' ORDER BY id FOR UPDATE");
+  const [rows] = await conn.execute('SELECT id, role, is_active FROM users WHERE id = ? FOR UPDATE', [id]);
+  if (!rows[0]) throw ApiError.notFound('USER_NOT_FOUND');
+  return { ...rows[0], is_active: Boolean(rows[0].is_active) };
+}
+
+async function assertAnotherActiveAdmin(conn, exceptId) {
+  const [[{ count }]] = await conn.execute(
+    "SELECT COUNT(*) AS count FROM users WHERE role = 'admin' AND is_active = 1 AND id <> ?",
+    [exceptId]
   );
-
-  const user = rows[0];
-  if (!user) {
-    throw ApiError.notFound('المستخدم غير موجود');
-  }
-
-  // 2. منع admin من تعطيل نفسه
-  if (data.is_active === false && id === currentUserId) {
-    throw ApiError.badRequest('لا يمكنك تعطيل حسابك الخاص');
-  }
-
-  // 3. حماية آخر admin — لو هنغيّر role أو نعطّل
-  const willLoseAdmin =
-    user.role === 'admin' &&
-    ((data.role !== undefined && data.role !== 'admin') ||
-      data.is_active === false);
-
-  if (willLoseAdmin) {
-    const [adminCount] = await pool.execute(
-      "SELECT COUNT(*) AS count FROM users WHERE role = 'admin' AND is_active = TRUE AND id != ?",
-      [id]
-    );
-
-    if (adminCount[0].count === 0) {
-      throw ApiError.badRequest('لا يمكن تعديل أو تعطيل آخر admin في النظام');
-    }
-  }
-
-  // 4. بناء الحقول اللي هتتعدّل (dynamic)
-  const fields = [];
-  const values = [];
-
-  if (data.name !== undefined) {
-    fields.push('name = ?');
-    values.push(data.name);
-  }
-
-  if (data.role !== undefined) {
-    fields.push('role = ?');
-    values.push(data.role);
-  }
-
-  if (data.is_active !== undefined) {
-    fields.push('is_active = ?');
-    values.push(data.is_active);
-  }
-
-  if (data.password !== undefined) {
-    const hashed = await bcrypt.hash(data.password, SALT_ROUNDS);
-    fields.push('password = ?');
-    values.push(hashed);
-  }
-
-  if (fields.length === 0) {
-    throw ApiError.badRequest('لا توجد بيانات للتعديل');
-  }
-
-  // 5. تنفيذ التحديث
-  values.push(id);
-  await pool.execute(
-    `UPDATE users SET ${fields.join(', ')} WHERE id = ?`,
-    values
-  );
-
-  // 6. إرجاع المستخدم المحدّث
-  return await getUserById(id);
-};
-
-/**
- * تعطيل مستخدم (soft delete)
- */
-export const deactivateUser = async (id, currentUserId) => {
-  // 1. جلب المستخدم
-  const [rows] = await pool.execute(
-    'SELECT id, role, is_active FROM users WHERE id = ? LIMIT 1',
-    [id]
-  );
-
-  const user = rows[0];
-  if (!user) {
-    throw ApiError.notFound('المستخدم غير موجود');
-  }
-
-  // 2. منع admin من تعطيل نفسه
-  if (id === currentUserId) {
-    throw ApiError.badRequest('لا يمكنك تعطيل حسابك الخاص');
-  }
-
-  // 3. حماية آخر admin
-  if (user.role === 'admin' && user.is_active) {
-    const [adminCount] = await pool.execute(
-      "SELECT COUNT(*) AS count FROM users WHERE role = 'admin' AND is_active = TRUE AND id != ?",
-      [id]
-    );
-
-    if (adminCount[0].count === 0) {
-      throw ApiError.badRequest('لا يمكن تعطيل آخر admin في النظام');
-    }
-  }
-
-  // 4. تعطيل
-  await pool.execute('UPDATE users SET is_active = FALSE WHERE id = ?', [id]);
-
-  return await getUserById(id);
-};
+  if (Number(count) === 0) throw ApiError.conflict('LAST_ADMIN');
+}

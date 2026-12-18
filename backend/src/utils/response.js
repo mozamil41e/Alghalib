@@ -1,23 +1,12 @@
-const DEFAULT_SUCCESS_MESSAGE = 'تمت العملية بنجاح';
+import { t } from '../i18n/messages.js';
 
-export const sendSuccess = (res, data, message = null, meta = null) => {
-  const body = {
-    success: true,
-    message: message || DEFAULT_SUCCESS_MESSAGE,
-    data,
-  };
+/** رد نجاح موحّد: { success, message, data, meta? }، والرسالة بلغة الطلب */
+function send(res, statusCode, key, data, meta) {
+  const body = { success: true, message: t(res.req.lang, key), data };
   if (meta) body.meta = meta;
-  return res.status(200).json(body);
-};
+  return res.status(statusCode).json(body);
+}
 
-export const sendCreated = (res, data, message = null, meta = null) => {
-  const body = {
-    success: true,
-    message: message || 'تم الإنشاء بنجاح',
-    data,
-  };
-  if (meta) body.meta = meta;
-  return res.status(201).json(body);
-};
+export const sendSuccess = (res, key, data, meta) => send(res, 200, key, data, meta);
 
-export const sendNoContent = res => res.status(204).send();
+export const sendCreated = (res, key, data, meta) => send(res, 201, key, data, meta);

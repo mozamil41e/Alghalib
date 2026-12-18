@@ -1,45 +1,19 @@
 import * as userService from './user.service.js';
-import asyncHandler from '../../utils/asyncHandler.js';
 import { sendSuccess } from '../../utils/response.js';
 
-/**
- * GET /api/users
- */
-export const getAllUsers = asyncHandler(async (req, res) => {
-  const users = await userService.getAllUsers();
+export async function listUsers(req, res) {
+  const users = await userService.listUsers();
+  sendSuccess(res, 'users.list', users, { count: users.length });
+}
 
-  return sendSuccess(res, users, 'تم جلب المستخدمين بنجاح', {
-    count: users.length,
-  });
-});
+export async function getUser(req, res) {
+  sendSuccess(res, 'users.get', await userService.getUser(req.ids.id));
+}
 
-/**
- * GET /api/users/:id
- */
-export const getUserById = asyncHandler(async (req, res) => {
-  const user = await userService.getUserById(req.params.id);
+export async function updateUser(req, res) {
+  sendSuccess(res, 'users.update', await userService.updateUser(req.ids.id, req.body, req.user));
+}
 
-  return sendSuccess(res, user, 'تم جلب بيانات المستخدم بنجاح');
-});
-
-/**
- * PATCH /api/users/:id
- */
-export const updateUser = asyncHandler(async (req, res) => {
-  const user = await userService.updateUser(
-    req.params.id,
-    req.body,
-    req.user.id
-  );
-
-  return sendSuccess(res, user, 'تم تحديث المستخدم بنجاح');
-});
-
-/**
- * DELETE /api/users/:id
- */
-export const deactivateUser = asyncHandler(async (req, res) => {
-  const user = await userService.deactivateUser(req.params.id, req.user.id);
-
-  return sendSuccess(res, user, 'تم تعطيل المستخدم بنجاح');
-});
+export async function deactivateUser(req, res) {
+  sendSuccess(res, 'users.deactivate', await userService.deactivateUser(req.ids.id, req.user));
+}

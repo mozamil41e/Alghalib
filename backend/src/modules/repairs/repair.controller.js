@@ -1,63 +1,44 @@
 import * as repairService from './repair.service.js';
-import asyncHandler from '../../utils/asyncHandler.js';
-import { sendSuccess, sendCreated } from '../../utils/response.js';
+import * as itemService from './repair-item.service.js';
+import { sendCreated, sendSuccess } from '../../utils/response.js';
 
-/**
- * GET /api/repairs
- */
-export const getAllRepairs = asyncHandler(async (req, res) => {
-  const repairs = await repairService.getAllRepairs(req.user);
+export async function listRepairs(req, res) {
+  const { repairs, meta } = await repairService.listRepairs(req.user, req.filters);
+  sendSuccess(res, 'repairs.list', repairs, meta);
+}
 
-  return sendSuccess(res, repairs, 'تم جلب طلبات الإصلاح بنجاح', {
-    count: repairs.length,
-  });
-});
+export async function getStats(req, res) {
+  sendSuccess(res, 'repairs.stats', await repairService.getStats(req.user));
+}
 
-/**
- * GET /api/repairs/:id
- */
-export const getRepairById = asyncHandler(async (req, res) => {
-  const repair = await repairService.getRepairById(req.params.id, req.user);
+export async function getRepair(req, res) {
+  sendSuccess(res, 'repairs.get', await repairService.getRepair(req.ids.id, req.user));
+}
 
-  return sendSuccess(res, repair, 'تم جلب طلب الإصلاح بنجاح');
-});
+export async function createRepair(req, res) {
+  sendCreated(res, 'repairs.create', await repairService.createRepair(req.body, req.user));
+}
 
-/**
- * POST /api/repairs
- */
-export const createRepair = asyncHandler(async (req, res) => {
-  const repair = await repairService.createRepair(req.body, req.user.id);
+export async function updateRepair(req, res) {
+  sendSuccess(res, 'repairs.update', await repairService.updateRepair(req.ids.id, req.body, req.user));
+}
 
-  return sendCreated(res, repair, 'تم إنشاء طلب الإصلاح بنجاح');
-});
+export async function completeRepair(req, res) {
+  sendSuccess(res, 'repairs.complete', await repairService.completeRepair(req.ids.id, req.user));
+}
 
-/**
- * PATCH /api/repairs/:id
- */
-export const updateRepair = asyncHandler(async (req, res) => {
-  const repair = await repairService.updateRepair(
-    req.params.id,
-    req.body,
-    req.user
-  );
+export async function deleteRepair(req, res) {
+  sendSuccess(res, 'repairs.delete', await repairService.deleteRepair(req.ids.id));
+}
 
-  return sendSuccess(res, repair, 'تم تحديث طلب الإصلاح بنجاح');
-});
+export async function addItem(req, res) {
+  sendCreated(res, 'items.create', await itemService.addItem(req.ids.id, req.body, req.user));
+}
 
-/**
- * PATCH /api/repairs/:id/complete
- */
-export const completeRepair = asyncHandler(async (req, res) => {
-  const repair = await repairService.completeRepair(req.params.id, req.user);
+export async function updateItem(req, res) {
+  sendSuccess(res, 'items.update', await itemService.updateItem(req.ids.id, req.ids.itemId, req.body, req.user));
+}
 
-  return sendSuccess(res, repair, 'تم إكمال طلب الإصلاح بنجاح');
-});
-
-/**
- * DELETE /api/repairs/:id
- */
-export const deleteRepair = asyncHandler(async (req, res) => {
-  const result = await repairService.deleteRepair(req.params.id);
-
-  return sendSuccess(res, result, 'تم حذف طلب الإصلاح بنجاح');
-});
+export async function deleteItem(req, res) {
+  sendSuccess(res, 'items.delete', await itemService.deleteItem(req.ids.id, req.ids.itemId, req.user));
+}

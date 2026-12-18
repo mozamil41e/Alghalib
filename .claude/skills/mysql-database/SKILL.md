@@ -39,7 +39,7 @@ repair_orders (
   id, repair_number VARCHAR(20) UNIQUE,           -- WS-2026-00001
   name_car VARCHAR(100), number_car VARCHAR(20), owner VARCHAR(100),
   whatsapp_number VARCHAR(13),                    -- +9665XXXXXXXX
-  description TEXT NULL,
+  description VARCHAR(500) NULL,
   status ENUM('pending','in_progress','completed','cancelled') DEFAULT 'pending',
   created_by FK users RESTRICT, closed_by FK users SET NULL NULL,
   created_at, updated_at,
@@ -47,10 +47,10 @@ repair_orders (
 )
 repair_items (
   id, repair_order_id FK repair_orders ON DELETE CASCADE,
-  item VARCHAR(200) NOT NULL, description TEXT NULL, created_at,
+  item VARCHAR(200) NOT NULL, description VARCHAR(500) NULL, created_at,
   INDEX (repair_order_id)
 )
-repair_number_sequences (year SMALLINT UNSIGNED PRIMARY KEY, last_value INT UNSIGNED NOT NULL)
+repair_number_sequences (period_year SMALLINT UNSIGNED PRIMARY KEY, last_number INT UNSIGNED NOT NULL)  -- not `last_value`: reserved in MySQL 8
 workshop_settings (id TINYINT UNSIGNED PRIMARY KEY CHECK (id = 1), name, address, phone, updated_at)
 schema_migrations (name VARCHAR(100) PRIMARY KEY, applied_at TIMESTAMP)
 ```
@@ -78,8 +78,8 @@ No prices exist anywhere (owner's rule). Engine InnoDB, `utf8mb4` / `utf8mb4_uni
 ## Order numbering (no races)
 Inside the transaction that inserts the order, on the same connection:
 ```sql
-INSERT INTO repair_number_sequences (year, last_value) VALUES (?, LAST_INSERT_ID(1))
-  ON DUPLICATE KEY UPDATE last_value = LAST_INSERT_ID(last_value + 1);
+INSERT INTO repair_number_sequences (period_year, last_number) VALUES (?, LAST_INSERT_ID(1))
+  ON DUPLICATE KEY UPDATE last_number = LAST_INSERT_ID(last_number + 1);
 SELECT LAST_INSERT_ID() AS n;   -- per connection, read immediately
 ```
 Then `WS-${year}-${String(n).padStart(5, '0')}`. Never `MAX()+1` or `COUNT()+1`.

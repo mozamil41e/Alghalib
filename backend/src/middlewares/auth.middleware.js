@@ -1,54 +1,61 @@
 import jwt from 'jsonwebtoken';
-import ApiError from '../utils/ApiError.js';
-import asyncHandler from '../utils/asyncHandler.js';
 import pool from '../config/database.js';
+import ApiError from '../utils/ApiError.js';
+
+export const JWT_ALGORITHM = 'HS256';
+
+/** يحوّل صف المستخدم إلى الشكل العام (بلا كلمة المرور ولا token_version) */
+export function publicUser(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    username: row.username,
+    role: row.role,
+    is_active: Boolean(row.is_active),
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
 
 /**
- * التحقق من الـ JWT وإرفاق بيانات المستخدم بالطلب
+ * يتحقق من توكن Bearer ويحمّل المستخدم من القاعدة في كل طلب،
+ * فالتعطيل وتغيير الدور وتغيير كلمة المرور تسري فوراً.
  */
-export const authenticate = asyncHandler(async (req, res, next) => {
-  // 1. استخراج الـ token من الهيدر
-  let token;
-  const authHeader = req.headers.authorization;
+export async function authenticate(req, res, next) {
+  const header = req.get('authorization') ?? '';
+  const [scheme, token] = header.split(' ');
+  if (scheme !== 'Bearer' || !token) throw ApiError.unauthorized('UNAUTHORIZED');
 
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    token = authHeader.split(' ')[1];
-  }
-
-  if (!token) {
-    throw ApiError.unauthorized('يجب تسجيل الدخول للوصول لهذا المورد');
-  }
-
-  // 2. فك الـ token والتحقق من صحته
-  let decoded;
+  let payload;
   try {
-    decoded = jwt.verify(token, process.env.JWT_SECRET);
+    payload = jwt.verify(token, process.env.JWT_SECRET, { algorithms: [JWT_ALGORITHM] });
   } catch (err) {
-    if (err.name === 'TokenExpiredError') {
-      throw ApiError.unauthorized(
-        'انتهت صلاحية الجلسة. يرجى تسجيل الدخول مجدداً'
-      );
-    }
-    throw ApiError.unauthorized('رمز الدخول غير صالح');
+    throw ApiError.unauthorized(err.name === 'TokenExpiredError' ? 'TOKEN_EXPIRED' : 'INVALID_TOKEN');
   }
 
-  // 3. التأكد إن المستخدم لسه موجود ونشط (الـ token ممكن يكون قديم)
-  const [rows] = await pool.query(
-    'SELECT id, name, username, role, is_active FROM users WHERE id = ? LIMIT 1',
-    [decoded.id]
-  );
+  const id = Number(payload.sub);
+  if (!Number.isSafeInteger(id) || !Number.isInteger(payload.tv)) throw ApiError.unauthorized('INVALID_TOKEN');
 
+  const [rows] = await pool.execute(
+    `SELECT id, name, username, role, is_active, token_version, created_at, updated_at
+     FROM users WHERE id = ? LIMIT 1`,
+    [id]
+  );
   const user = rows[0];
 
-  if (!user) {
-    throw ApiError.unauthorized('المستخدم المرتبط بهذا الرمز لم يعد موجوداً');
-  }
+  if (!user) throw ApiError.unauthorized('INVALID_TOKEN');
+  if (!user.is_active) throw ApiError.forbidden('ACCOUNT_DISABLED');
+  if (user.token_version !== payload.tv) throw ApiError.unauthorized('SESSION_REVOKED');
 
-  if (!user.is_active) {
-    throw ApiError.forbidden('هذا الحساب معطّل');
-  }
-
-  // 4. إرفاق بيانات المستخدم بالطلب
-  req.user = user;
+  req.user = publicUser(user);
   next();
-});
+}
+
+/** يقصر المسار على أدوار معيّنة، بعد authenticate */
+export const restrictTo =
+  (...roles) =>
+  (req, res, next) => {
+    if (!req.user) return next(ApiError.unauthorized('UNAUTHORIZED'));
+    if (!roles.includes(req.user.role)) return next(ApiError.forbidden('FORBIDDEN'));
+    next();
+  };

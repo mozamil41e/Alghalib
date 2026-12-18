@@ -1,50 +1,46 @@
-import './config/env.js';
+import { validateEnv } from './config/env.js';
 import app from './app.js';
 import pool from './config/database.js';
+import { migrate } from './database/migrate.js';
+import { ensureFirstAdmin } from './database/first-admin.js';
 
-const PORT = process.env.PORT || 3001;
+const PORT = Number(process.env.PORT) || 3000;
 
-// ===== اختبار اتصال DB قبل تشغيل السيرفر =====
-async function testDatabaseConnection() {
-  try {
-    const connection = await pool.getConnection();
-    await connection.ping();
-    connection.release();
-    console.log('✅ MySQL connection established');
-  } catch (err) {
-    console.error('❌ MySQL connection failed:', err.message);
+async function start() {
+  const problems = validateEnv();
+  if (problems.length > 0) {
+    console.error(`❌ Environment problems:\n - ${problems.join('\n - ')}`);
     process.exit(1);
   }
-}
 
-// ===== تشغيل السيرفر =====
-async function startServer() {
-  await testDatabaseConnection();
+  // الترحيلات وأول مدير قبل استقبال أي طلب: فشلها يوقف الخادم بدل العمل على مخطط ناقص
+  const conn = await pool.getConnection();
+  try {
+    await migrate(conn);
+    await ensureFirstAdmin(conn);
+  } finally {
+    conn.release();
+  }
+  console.log('✅ Database ready');
 
   const server = app.listen(PORT, () => {
-    console.log(`🚀 Server running on http://localhost:${PORT}`);
-    console.log(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
+    console.log(`🚀 Server running on http://localhost:${PORT} (${process.env.NODE_ENV || 'development'})`);
   });
 
-  // ===== Graceful Shutdown =====
-  const shutdown = async signal => {
-    console.log(`\n⚠️  ${signal} received. Shutting down gracefully...`);
-
+  const shutdown = signal => {
+    console.log(`\n⚠️  ${signal} received, shutting down...`);
     server.close(async () => {
       await pool.end();
-      console.log('🔌 HTTP server closed, DB pool drained');
       process.exit(0);
     });
-
-    // فرض الإغلاق لو علّق أكتر من 10 ثواني
-    setTimeout(() => {
-      console.error('❌ Forced shutdown after timeout');
-      process.exit(1);
-    }, 10000);
+    setTimeout(() => process.exit(1), 10_000).unref();
   };
-
   process.on('SIGINT', () => shutdown('SIGINT'));
   process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
-startServer();
+start().catch(async err => {
+  console.error('❌ Server failed to start:', err.message);
+  await pool.end().catch(() => {});
+  process.exit(1);
+});

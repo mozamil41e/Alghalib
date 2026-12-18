@@ -1,229 +1,197 @@
 import pool from '../../config/database.js';
 import ApiError from '../../utils/ApiError.js';
+import { withTransaction } from '../../utils/transaction.js';
+import { escapeLike } from '../../utils/validate.js';
 
-/**
- * توليد repair_number فريد
- * الصيغة: REP-{year}-{أعلى رقم في السنة + 1}
- * من أعلى رقم لا من عدد الطلبات: بعد حذف طلب قديم يقل العدد، فيتكرر رقم موجود ويُرفض كل طلب جديد.
- */
-const generateRepairNumber = async () => {
-  const year = new Date().getFullYear();
+const CLOSED = ['completed', 'cancelled'];
+const RIYADH_OFFSET_MS = 3 * 60 * 60 * 1000; // السعودية بلا توقيت صيفي
 
-  const [rows] = await pool.execute(
-    "SELECT MAX(CAST(SUBSTRING_INDEX(repair_number, '-', -1) AS UNSIGNED)) AS last FROM repair_orders WHERE repair_number LIKE ?",
-    [`REP-${year}-%`]
-  );
+const ORDER_SELECT = `
+  SELECT r.id, r.repair_number, r.name_car, r.number_car, r.owner, r.whatsapp_number,
+         r.description, r.status, r.created_by, cu.name AS created_by_name,
+         r.closed_by, xu.name AS closed_by_name,
+         (SELECT COUNT(*) FROM repair_items i WHERE i.repair_order_id = r.id) AS items_count,
+         r.created_at, r.updated_at
+  FROM repair_orders r
+  JOIN users cu ON cu.id = r.created_by
+  LEFT JOIN users xu ON xu.id = r.closed_by`;
 
-  const nextNumber = (rows[0].last ?? 0) + 1;
-  return `REP-${year}-${String(nextNumber).padStart(4, '0')}`;
-};
+const isAdmin = user => user.role === 'admin';
+const isClosed = order => CLOSED.includes(order.status);
 
-/**
- * جلب جميع الطلبات (admin: الكل، mechanic: طلباته فقط)
- */
-export const getAllRepairs = async user => {
-  let query = `
-    SELECT id, repair_number, name_car, number_car, owner, whatsapp_number,
-           description, status, total_cost, created_by, closed_by,
-           created_at, updated_at
-    FROM repair_orders
-  `;
+/** شروط الرؤية والبحث: الميكانيكي يرى طلباته فقط */
+function scope(user, { status, q } = {}) {
+  const where = [];
   const params = [];
-
-  if (user.role !== 'admin') {
-    query += ' WHERE created_by = ?';
+  if (!isAdmin(user)) {
+    where.push('r.created_by = ?');
     params.push(user.id);
   }
+  if (status) {
+    where.push('r.status = ?');
+    params.push(status);
+  }
+  if (q) {
+    const like = `%${escapeLike(q)}%`;
+    where.push('(r.repair_number LIKE ? OR r.name_car LIKE ? OR r.number_car LIKE ? OR r.owner LIKE ? OR r.whatsapp_number LIKE ?)');
+    params.push(like, like, like, like, like);
+  }
+  return { sql: where.length ? ` WHERE ${where.join(' AND ')}` : '', params };
+}
 
-  query += ' ORDER BY created_at DESC';
+export async function listRepairs(user, filters) {
+  const { page, limit } = filters;
+  const { sql, params } = scope(user, filters);
 
-  const [rows] = await pool.execute(query, params);
-  return rows;
-};
-
-/**
- * جلب طلب واحد بالـ id (مع حماية mechanic)
- */
-export const getRepairById = async (id, user) => {
+  const [[{ total }]] = await pool.execute(`SELECT COUNT(*) AS total FROM repair_orders r${sql}`, params);
+  // LIMIT/OFFSET أعداد صحيحة تحقق منها المدقق، تُكتب في النص لأن بعض إصدارات MySQL ترفضها كمعاملات execute
+  const offset = (page - 1) * limit;
   const [rows] = await pool.execute(
-    `SELECT id, repair_number, name_car, number_car, owner, whatsapp_number,
-            description, status, total_cost, created_by, closed_by,
-            created_at, updated_at
-     FROM repair_orders
-     WHERE id = ? LIMIT 1`,
-    [id]
+    `${ORDER_SELECT}${sql} ORDER BY r.created_at DESC, r.id DESC LIMIT ${limit} OFFSET ${offset}`,
+    params
   );
 
-  const repair = rows[0];
-  if (!repair) {
-    throw ApiError.notFound('طلب الإصلاح غير موجود');
-  }
+  return {
+    repairs: rows.map(toOrder),
+    meta: { count: rows.length, total: Number(total), page, limit, pages: Math.ceil(Number(total) / limit) },
+  };
+}
 
-  // mechanic: يشوف طلباته فقط
-  if (user.role !== 'admin' && repair.created_by !== user.id) {
-    throw ApiError.forbidden('ليس لديك صلاحية للوصول إلى هذا الطلب');
-  }
-
-  return repair;
-};
-
-/**
- * إنشاء طلب إصلاح جديد
- */
-export const createRepair = async (data, userId) => {
-  const { name_car, number_car, owner, whatsapp_number, description } = data;
-
-  const repairNumber = await generateRepairNumber();
-
-  const [result] = await pool.execute(
-    `INSERT INTO repair_orders
-     (repair_number, name_car, number_car, owner, whatsapp_number, description, created_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [
-      repairNumber,
-      name_car,
-      number_car,
-      owner,
-      whatsapp_number,
-      description || null,
-      userId,
-    ]
+export async function getStats(user) {
+  const { sql, params } = scope(user);
+  const [[row]] = await pool.execute(
+    `SELECT COUNT(*) AS total,
+            SUM(r.status = 'pending') AS pending,
+            SUM(r.status = 'in_progress') AS in_progress,
+            SUM(r.status = 'completed') AS completed,
+            SUM(r.status = 'cancelled') AS cancelled
+     FROM repair_orders r${sql}`,
+    params
   );
+  // SUM يرجع DECIMAL (نصاً في mysql2) أو NULL على جدول فارغ
+  return Object.fromEntries(Object.entries(row).map(([k, v]) => [k, Number(v ?? 0)]));
+}
 
-  return await getRepairById(result.insertId, { role: 'admin' });
-};
+export async function getRepair(id, user) {
+  const [rows] = await pool.execute(`${ORDER_SELECT} WHERE r.id = ? LIMIT 1`, [id]);
+  const order = rows[0];
+  if (!order) throw ApiError.notFound('REPAIR_NOT_FOUND');
+  if (!isAdmin(user) && order.created_by !== user.id) throw ApiError.forbidden('FORBIDDEN');
 
-/**
- * تعديل طلب إصلاح (تعديل ديناميكي)
- */
-export const updateRepair = async (id, data, user) => {
-  // 1. جلب الطلب + التحقق من الصلاحية
-  const [rows] = await pool.execute(
-    'SELECT id, status, created_by FROM repair_orders WHERE id = ? LIMIT 1',
-    [id]
-  );
-
-  const repair = rows[0];
-  if (!repair) {
-    throw ApiError.notFound('طلب الإصلاح غير موجود');
-  }
-
-  // mechanic: يعدّل طلباته فقط
-  if (user.role !== 'admin' && repair.created_by !== user.id) {
-    throw ApiError.forbidden('ليس لديك صلاحية لتعديل هذا الطلب');
-  }
-
-  // 2. بناء الحقول اللي هتتعدّل
-  const fields = [];
-  const values = [];
-
-  if (data.name_car !== undefined) {
-    fields.push('name_car = ?');
-    values.push(data.name_car);
-  }
-  if (data.number_car !== undefined) {
-    fields.push('number_car = ?');
-    values.push(data.number_car);
-  }
-  if (data.owner !== undefined) {
-    fields.push('owner = ?');
-    values.push(data.owner);
-  }
-  if (data.whatsapp_number !== undefined) {
-    fields.push('whatsapp_number = ?');
-    values.push(data.whatsapp_number);
-  }
-  if (data.description !== undefined) {
-    fields.push('description = ?');
-    values.push(data.description);
-  }
-  if (data.status !== undefined) {
-    fields.push('status = ?');
-    values.push(data.status);
-
-    // لو completed أو cancelled → سجّل closed_by
-    if (data.status === 'completed' || data.status === 'cancelled') {
-      fields.push('closed_by = ?');
-      values.push(user.id);
-    }
-  }
-
-  if (fields.length === 0) {
-    throw ApiError.badRequest('لا توجد بيانات للتعديل');
-  }
-
-  // 3. تنفيذ التحديث
-  values.push(id);
-  await pool.execute(
-    `UPDATE repair_orders SET ${fields.join(', ')} WHERE id = ?`,
-    values
-  );
-
-  return await getRepairById(id, user);
-};
-
-/**
- * إكمال طلب إصلاح
- */
-export const completeRepair = async (id, user) => {
-  // 1. جلب الطلب + التحقق من الصلاحية
-  const [rows] = await pool.execute(
-    'SELECT id, status, created_by FROM repair_orders WHERE id = ? LIMIT 1',
-    [id]
-  );
-
-  const repair = rows[0];
-  if (!repair) {
-    throw ApiError.notFound('طلب الإصلاح غير موجود');
-  }
-
-  // mechanic: يكمل طلباته فقط
-  if (user.role !== 'admin' && repair.created_by !== user.id) {
-    throw ApiError.forbidden('ليس لديك صلاحية لإكمال هذا الطلب');
-  }
-
-  // 2. التحقق من الحالة
-  if (repair.status === 'completed') {
-    throw ApiError.badRequest('الطلب مكتمل بالفعل');
-  }
-  if (repair.status === 'cancelled') {
-    throw ApiError.badRequest('لا يمكن إكمال طلب ملغي');
-  }
-
-  // 3. التحقق من وجود بند واحد على الأقل
   const [items] = await pool.execute(
-    'SELECT COUNT(*) AS count FROM repair_items WHERE repair_order_id = ?',
+    'SELECT id, repair_order_id, item, description, created_at FROM repair_items WHERE repair_order_id = ? ORDER BY id',
     [id]
   );
+  return { ...toOrder(order), items };
+}
 
-  if (items[0].count === 0) {
-    throw ApiError.badRequest('لا يمكن إكمال طلب بدون بنود إصلاح');
-  }
-
-  // 4. إكمال الطلب
-  await pool.execute(
-    'UPDATE repair_orders SET status = ?, closed_by = ? WHERE id = ?',
-    ['completed', user.id, id]
-  );
-
-  return await getRepairById(id, user);
-};
+/** ينشئ الطلب ورقمه وبنوده في معاملة واحدة */
+export async function createRepair(data, user) {
+  const id = await withTransaction(async conn => {
+    const repairNumber = await nextRepairNumber(conn);
+    const [result] = await conn.execute(
+      `INSERT INTO repair_orders (repair_number, name_car, number_car, owner, whatsapp_number, description, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [repairNumber, data.name_car, data.number_car, data.owner, data.whatsapp_number, data.description ?? null, user.id]
+    );
+    for (const item of data.items ?? []) {
+      await conn.execute('INSERT INTO repair_items (repair_order_id, item, description) VALUES (?, ?, ?)', [
+        result.insertId,
+        item.item,
+        item.description ?? null,
+      ]);
+    }
+    return result.insertId;
+  });
+  return getRepair(id, user);
+}
 
 /**
- * حذف طلب إصلاح (admin فقط)
+ * الرقم WS-YYYY-NNNNN من جدول التسلسل، على اتصال المعاملة نفسه:
+ * LAST_INSERT_ID(expr) يخص الاتصال، والصف مقفل حتى نهاية المعاملة، فلا يتكرر رقم.
  */
-export const deleteRepair = async id => {
-  const [rows] = await pool.execute(
-    'SELECT id FROM repair_orders WHERE id = ? LIMIT 1',
-    [id]
+async function nextRepairNumber(conn) {
+  const year = new Date(Date.now() + RIYADH_OFFSET_MS).getUTCFullYear();
+  await conn.execute(
+    `INSERT INTO repair_number_sequences (period_year, last_number) VALUES (?, LAST_INSERT_ID(1))
+     ON DUPLICATE KEY UPDATE last_number = LAST_INSERT_ID(last_number + 1)`,
+    [year]
   );
+  const [[{ n }]] = await conn.execute('SELECT LAST_INSERT_ID() AS n');
+  return `WS-${year}-${String(n).padStart(5, '0')}`;
+}
 
-  if (!rows[0]) {
-    throw ApiError.notFound('طلب الإصلاح غير موجود');
+/**
+ * يقفل الطلب ويطبّق صلاحيات الكتابة:
+ * غير موجود 404، طلب غيره للميكانيكي 403، ومغلق للميكانيكي 409 (المغلق نهائي له).
+ */
+export async function lockOrderForWrite(conn, id, user, { allowClosedForOwner = false } = {}) {
+  const [rows] = await conn.execute('SELECT id, status, created_by FROM repair_orders WHERE id = ? FOR UPDATE', [id]);
+  const order = rows[0];
+  if (!order) throw ApiError.notFound('REPAIR_NOT_FOUND');
+  if (!isAdmin(user)) {
+    if (order.created_by !== user.id) throw ApiError.forbidden('FORBIDDEN');
+    if (isClosed(order) && !allowClosedForOwner) throw ApiError.conflict('REPAIR_CLOSED');
   }
+  return order;
+}
 
-  // ON DELETE CASCADE هيحذف repair_items تلقائياً
-  await pool.execute('DELETE FROM repair_orders WHERE id = ?', [id]);
+/** القاعدة 1: الإكمال يحتاج بنداً واحداً على الأقل. دالة واحدة لمساري الإكمال والتعديل */
+async function assertCanComplete(conn, order) {
+  if (order.status === 'completed') throw ApiError.conflict('REPAIR_ALREADY_COMPLETED');
+  if (order.status === 'cancelled') throw ApiError.conflict('REPAIR_CANCELLED');
+  const [[{ count }]] = await conn.execute('SELECT COUNT(*) AS count FROM repair_items WHERE repair_order_id = ?', [
+    order.id,
+  ]);
+  if (Number(count) === 0) throw ApiError.conflict('REPAIR_NO_ITEMS');
+}
 
+export async function updateRepair(id, data, user) {
+  await withTransaction(async conn => {
+    const order = await lockOrderForWrite(conn, id, user);
+
+    const sets = [];
+    const values = [];
+    for (const column of ['name_car', 'number_car', 'owner', 'whatsapp_number', 'description']) {
+      if (data[column] !== undefined) {
+        sets.push(`${column} = ?`);
+        values.push(data[column]);
+      }
+    }
+
+    if (data.status !== undefined && data.status !== order.status) {
+      if (data.status === 'completed') await assertCanComplete(conn, order);
+      sets.push('status = ?');
+      values.push(data.status);
+      // الإغلاق يسجّل من أغلق، وإعادة الفتح (للمدير) تمسحه
+      sets.push('closed_by = ?');
+      values.push(CLOSED.includes(data.status) ? user.id : null);
+    }
+
+    if (sets.length > 0) {
+      await conn.execute(`UPDATE repair_orders SET ${sets.join(', ')} WHERE id = ?`, [...values, id]);
+    }
+  });
+  return getRepair(id, user);
+}
+
+export async function completeRepair(id, user) {
+  await withTransaction(async conn => {
+    // الميكانيكي على طلبه المغلق يأخذ رسالة الحالة الدقيقة (مكتمل بالفعل / ملغى)
+    const order = await lockOrderForWrite(conn, id, user, { allowClosedForOwner: true });
+    await assertCanComplete(conn, order);
+    await conn.execute("UPDATE repair_orders SET status = 'completed', closed_by = ? WHERE id = ?", [user.id, id]);
+  });
+  return getRepair(id, user);
+}
+
+export async function deleteRepair(id) {
+  // البنود تُحذف معه (ON DELETE CASCADE)
+  const [result] = await pool.execute('DELETE FROM repair_orders WHERE id = ?', [id]);
+  if (result.affectedRows === 0) throw ApiError.notFound('REPAIR_NOT_FOUND');
   return { id, deleted: true };
-};
+}
+
+function toOrder(row) {
+  return { ...row, items_count: Number(row.items_count) };
+}

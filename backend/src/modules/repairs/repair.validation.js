@@ -1,161 +1,39 @@
-import ApiError from '../../utils/ApiError.js';
+import { normalizeSaudiMobile, validateBody, validateQuery } from '../../utils/validate.js';
 
-/**
- * التحقق من صحة ID في الـ params
- */
-export const validateIdParam = (req, res, next) => {
-  const id = Number(req.params.id);
+export const STATUSES = ['pending', 'in_progress', 'completed', 'cancelled'];
+export const MAX_ITEMS_PER_CREATE = 50;
 
-  if (!Number.isInteger(id) || id <= 0) {
-    return next(ApiError.badRequest('معرّف الطلب غير صالح'));
-  }
-
-  req.params.id = id;
-  next();
+// الحدود = أحجام الأعمدة في القاعدة (repair_orders, repair_items)
+const order = {
+  name_car: { type: 'string', required: true, min: 2, max: 100 },
+  number_car: { type: 'string', required: true, min: 2, max: 20 },
+  owner: { type: 'string', required: true, min: 3, max: 100 },
+  whatsapp_number: { type: 'string', required: true, max: 20, normalize: normalizeSaudiMobile },
+  description: { type: 'string', max: 500, nullable: true },
 };
 
-/**
- * التحقق من بيانات إنشاء طلب إصلاح
- */
-export const validateCreateRepair = (req, res, next) => {
-  const { name_car, number_car, owner, whatsapp_number, description } =
-    req.body;
-  const errors = [];
-
-  if (!name_car || typeof name_car !== 'string' || name_car.trim().length < 2) {
-    errors.push({
-      field: 'name_car',
-      message: 'اسم السيارة مطلوب (حرفين على الأقل)',
-    });
-  }
-
-  if (
-    !number_car ||
-    typeof number_car !== 'string' ||
-    number_car.trim().length < 2
-  ) {
-    errors.push({ field: 'number_car', message: 'رقم اللوحة مطلوب' });
-  }
-
-  if (!owner || typeof owner !== 'string' || owner.trim().length < 3) {
-    errors.push({
-      field: 'owner',
-      message: 'اسم المالك مطلوب (3 أحرف على الأقل)',
-    });
-  }
-
-  if (
-    !whatsapp_number ||
-    typeof whatsapp_number !== 'string' ||
-    whatsapp_number.trim().length < 10
-  ) {
-    errors.push({
-      field: 'whatsapp_number',
-      message: 'رقم الواتساب مطلوب (10 أرقام على الأقل)',
-    });
-  }
-
-  if (description !== undefined && typeof description !== 'string') {
-    errors.push({ field: 'description', message: 'الوصف يجب أن يكون نصاً' });
-  }
-
-  if (errors.length > 0) {
-    return next(ApiError.badRequest('بيانات غير صحيحة', errors));
-  }
-
-  // تنظيف
-  req.body.name_car = name_car.trim();
-  req.body.number_car = number_car.trim();
-  req.body.owner = owner.trim();
-  req.body.whatsapp_number = whatsapp_number.trim();
-  if (description !== undefined) req.body.description = description.trim();
-
-  next();
+export const itemFields = {
+  item: { type: 'string', required: true, min: 2, max: 200 },
+  description: { type: 'string', max: 500, nullable: true },
 };
 
-/**
- * التحقق من بيانات تعديل طلب إصلاح (كل الحقول اختيارية)
- */
-export const validateUpdateRepair = (req, res, next) => {
-  const { name_car, number_car, owner, whatsapp_number, description, status } =
-    req.body;
-  const errors = [];
+export const validateCreateRepair = validateBody({
+  ...order,
+  items: { type: 'array', max: MAX_ITEMS_PER_CREATE, of: itemFields },
+});
 
-  // لازم حقل واحد على الأقل
-  if (
-    name_car === undefined &&
-    number_car === undefined &&
-    owner === undefined &&
-    whatsapp_number === undefined &&
-    description === undefined &&
-    status === undefined
-  ) {
-    return next(ApiError.badRequest('لا توجد بيانات للتعديل'));
-  }
+export const validateUpdateRepair = validateBody(
+  { ...order, status: { type: 'string', enum: STATUSES } },
+  { partial: true, atLeastOne: true }
+);
 
-  if (
-    name_car !== undefined &&
-    (typeof name_car !== 'string' || name_car.trim().length < 2)
-  ) {
-    errors.push({
-      field: 'name_car',
-      message: 'اسم السيارة يجب أن يكون حرفين على الأقل',
-    });
-  }
+export const validateListQuery = validateQuery({
+  status: { type: 'string', enum: STATUSES },
+  q: { type: 'string', max: 100 },
+  page: { type: 'integer', min: 1, max: 100000, default: 1 },
+  limit: { type: 'integer', min: 1, max: 100, default: 50 },
+});
 
-  if (
-    number_car !== undefined &&
-    (typeof number_car !== 'string' || number_car.trim().length < 2)
-  ) {
-    errors.push({
-      field: 'number_car',
-      message: 'رقم اللوحة يجب أن يكون حرفين على الأقل',
-    });
-  }
+export const validateCreateItem = validateBody(itemFields);
 
-  if (
-    owner !== undefined &&
-    (typeof owner !== 'string' || owner.trim().length < 3)
-  ) {
-    errors.push({
-      field: 'owner',
-      message: 'اسم المالك يجب أن يكون 3 أحرف على الأقل',
-    });
-  }
-
-  if (
-    whatsapp_number !== undefined &&
-    (typeof whatsapp_number !== 'string' || whatsapp_number.trim().length < 10)
-  ) {
-    errors.push({
-      field: 'whatsapp_number',
-      message: 'رقم الواتساب يجب أن يكون 10 أرقام على الأقل',
-    });
-  }
-
-  if (description !== undefined && typeof description !== 'string') {
-    errors.push({ field: 'description', message: 'الوصف يجب أن يكون نصاً' });
-  }
-
-  const allowedStatuses = ['pending', 'in_progress', 'completed', 'cancelled'];
-  if (status !== undefined && !allowedStatuses.includes(status)) {
-    errors.push({
-      field: 'status',
-      message: `الحالة يجب أن تكون: ${allowedStatuses.join(' | ')}`,
-    });
-  }
-
-  if (errors.length > 0) {
-    return next(ApiError.badRequest('بيانات غير صحيحة', errors));
-  }
-
-  // تنظيف
-  if (name_car !== undefined) req.body.name_car = name_car.trim();
-  if (number_car !== undefined) req.body.number_car = number_car.trim();
-  if (owner !== undefined) req.body.owner = owner.trim();
-  if (whatsapp_number !== undefined)
-    req.body.whatsapp_number = whatsapp_number.trim();
-  if (description !== undefined) req.body.description = description.trim();
-
-  next();
-};
+export const validateUpdateItem = validateBody(itemFields, { partial: true, atLeastOne: true });

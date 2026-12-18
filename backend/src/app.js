@@ -1,117 +1,110 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import express from 'express';
-import { rateLimit } from 'express-rate-limit';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import routes from './routes/index.js';
-import { notFound } from './middlewares/not-found.middleware.js';
-import { errorHandler } from './middlewares/error.middleware.js';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { backendRoot, corsOrigins, isTest } from './config/env.js';
+import { language } from './middlewares/language.middleware.js';
+import { errorHandler, notFound } from './middlewares/error.middleware.js';
+import ApiError from './utils/ApiError.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const docsDir = path.join(backendRoot, 'docs');
+const frontendDist = path.join(backendRoot, '..', 'frontend', 'dist');
+const WINDOW_MS = 15 * 60 * 1000;
 
-// ===== Rate Limiters =====
-const globalLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 100,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  skip: () => process.env.NODE_ENV === 'test', // الاختبارات ترسل طلبات كثيرة من نفس العنوان
-  message: {
-    success: false,
-    status: 'fail',
-    message: 'لقد تجاوزت الحد المسموح من الطلبات. يرجى المحاولة بعد 15 دقيقة.',
-  },
-});
-
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 5,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  skipSuccessfulRequests: true,
-  skip: () => process.env.NODE_ENV === 'test', // الاختبارات ترسل محاولات فاشلة كثيرة عمداً
-  message: {
-    success: false,
-    status: 'fail',
-    message: 'محاولات تسجيل دخول كثيرة جداً. يرجى المحاولة بعد 15 دقيقة.',
-  },
-});
-
-const app = express();
-
-// ===== Trust Proxy (مهم للنشر خلف Proxy) =====
-if (process.env.NODE_ENV === 'production') {
-  app.set('trust proxy', 1);
+function limiter({ limit, code, skipSuccessfulRequests = false, keyGenerator }) {
+  return rateLimit({
+    windowMs: WINDOW_MS,
+    limit,
+    skipSuccessfulRequests,
+    keyGenerator,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: (req, res, next) => next(new ApiError(429, code)),
+  });
 }
 
-// ===== Security =====
-app.use(helmet());
+/**
+ * @param {object} [options]
+ * @param {boolean} [options.rateLimits] حدود الطلبات (معطّلة افتراضياً في الاختبارات فقط)
+ * @param {string[]} [options.origins] أصول CORS المسموحة
+ * @param {string} [options.frontendDir] مجلد واجهة React المبنية
+ */
+export function createApp({ rateLimits = !isTest, origins = corsOrigins(), frontendDir = frontendDist } = {}) {
+  const app = express();
 
-// ===== CORS =====
-app.use(cors());
+  // عدد الوسطاء أمام التطبيق (Hostinger)، ليكون req.ip عنوان العميل لا عنوان الوسيط
+  if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY));
+  else if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 
-// ===== Logging =====
-if (process.env.NODE_ENV === 'development') {
-  app.use(morgan('dev'));
+  app.use(helmet());
+  app.use(language);
+  if (process.env.NODE_ENV === 'development') app.use(morgan('dev'));
+
+  // CORS لواجهة التطوير فقط (Vite على 5173). الإنتاج من الأصل نفسه، وتطبيق الجوال لا يحتاجه
+  app.use('/api', cors({ origin: origins, exposedHeaders: ['Content-Language'], maxAge: 600 }));
+  app.use(express.json({ limit: '100kb' }));
+
+  if (rateLimits) {
+    app.use('/api', limiter({ limit: 1000, code: 'RATE_LIMITED' }));
+    // الدخول: 10 محاولات فاشلة لكل (عنوان + اسم مستخدم)، و50 لكل عنوان
+    app.post('/api/v1/auth/login', limiter({ limit: 50, code: 'LOGIN_RATE_LIMITED', skipSuccessfulRequests: true }));
+    app.post(
+      '/api/v1/auth/login',
+      limiter({
+        limit: 10,
+        code: 'LOGIN_RATE_LIMITED',
+        skipSuccessfulRequests: true,
+        keyGenerator: req =>
+          `${ipKeyGenerator(req.ip)}|${String(req.body?.username ?? '').trim().toLowerCase().slice(0, 50)}`,
+      })
+    );
+    app.patch('/api/v1/auth/me/password', limiter({ limit: 10, code: 'RATE_LIMITED', skipSuccessfulRequests: true }));
+  }
+
+  app.use('/api/v1', routes);
+  app.use('/api', notFound);
+
+  // توثيق الـ API ومجموعة Postman
+  app.get('/docs', (req, res) => res.sendFile(path.join(docsDir, 'api-documentation.html')));
+  app.get('/docs/docs.js', (req, res) => res.sendFile(path.join(docsDir, 'docs.js')));
+  app.get('/download', (req, res, next) => {
+    res.download(path.join(docsDir, 'Alghalib-Postman-Collection.json'), 'Alghalib-Postman-Collection.json', err => {
+      if (err) next(err);
+    });
+  });
+
+  // واجهة React المبنية (npm run build)، وكل مسار GET آخر يرجع إلى index.html
+  const indexHtml = path.join(frontendDir, 'index.html');
+  if (fs.existsSync(indexHtml)) {
+    app.use(
+      express.static(frontendDir, {
+        index: false,
+        setHeaders: (res, filePath) => {
+          // ملفات assets تحمل بصمة في اسمها: تُخزّن طويلاً
+          if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.set('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      })
+    );
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+      res.set('Cache-Control', 'no-cache');
+      res.sendFile(indexHtml);
+    });
+  } else {
+    app.get('/', (req, res) => {
+      res.json({ success: true, message: 'Alghalib API', docs: '/docs', health: '/api/v1/health' });
+    });
+  }
+
+  app.use(notFound);
+  app.use(errorHandler);
+  return app;
 }
 
-// ===== Body Parsers =====
-app.use(express.json({ limit: '10kb' }));
-app.use(express.urlencoded({ extended: true, limit: '10kb' }));
-
-// ===== Health Check =====
-app.get('/', (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: `Alghalib API ${process.env.API_VERSION || 'v1'} is running successfully! & docs are available at /docs`,
-    timestamp: new Date().toISOString(),
-  });
-});
-
-// ===== Static Docs =====
-app.get('/docs', (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'docs', 'api-documentation.html'));
-});
-// ===== Static Docs =====
-app.get('/download', (req, res, next) => {
-  const filePath = path.join(
-    __dirname,
-    '..',
-    'docs',
-    'Alghalib-Postman-Collection.json'
-  );
-
-  res.download(filePath, 'Alghalib-Postman-Collection.json', err => {
-    if (err) {
-      // لو الـ headers اتبعتت، متعملش حاجة — الـ error middleware هيتولى
-      if (res.headersSent) {
-        return next(err);
-      }
-
-      // سجل الخطأ الحقيقي (للمطورين)
-      console.error('Download error:', err);
-
-      // رد للمستخدم برسالة عامة (بدون تفاصيل)
-      return res.status(500).json({
-        success: false,
-        message: 'حدث خطأ أثناء تحميل الملف.',
-      });
-    }
-  });
-});
-
-// ===== Rate Limiting =====
-app.use('/api', globalLimiter); // limiter عام لكل الـ API
-app.use('/api/v1/auth', authLimiter); // limiter صارم لمسارات auth
-
-// ===== API Routes =====
-app.use(`/api/${process.env.API_VERSION || 'v1'}`, routes);
-
-// ===== 404 + Error Handling =====
-app.use(notFound);
-app.use(errorHandler);
-
-export default app;
+export default createApp();

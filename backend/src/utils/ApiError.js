@@ -1,38 +1,41 @@
-class ApiError extends Error {
-  constructor(statusCode, message, errors = null) {
-    super(message);
-
+/**
+ * خطأ تشغيلي برمز ثابت. الرسالة تُترجم في وسيط الأخطاء حسب لغة الطلب.
+ * @example throw new ApiError(409, 'REPAIR_NO_ITEMS')
+ * @example throw ApiError.validation([{ field: 'name', code: 'REQUIRED' }])
+ */
+export default class ApiError extends Error {
+  constructor(statusCode, code, { params = {}, errors = null } = {}) {
+    super(code);
+    this.name = 'ApiError';
     this.statusCode = statusCode;
-    this.status = `${statusCode}`.startsWith('4') ? 'fail' : 'error';
-    this.isOperational = true;
+    this.status = statusCode < 500 ? 'fail' : 'error';
+    this.code = code;
+    this.params = params;
     this.errors = errors;
-
-    Error.captureStackTrace(this, this.constructor);
   }
 
-  static badRequest(message, errors = null) {
-    return new ApiError(400, message, errors);
+  /** errors: [{ field, code, params? }] */
+  static validation(errors) {
+    return new ApiError(400, 'VALIDATION_ERROR', { errors });
   }
 
-  static unauthorized(message = 'غير مصرح لك بالدخول') {
-    return new ApiError(401, message);
+  static badRequest(code = 'BAD_REQUEST', params) {
+    return new ApiError(400, code, { params });
   }
 
-  static forbidden(message = 'ليس لديك صلاحية لهذا الإجراء') {
-    return new ApiError(403, message);
+  static unauthorized(code = 'UNAUTHORIZED') {
+    return new ApiError(401, code);
   }
 
-  static notFound(message = 'المورد غير موجود') {
-    return new ApiError(404, message);
+  static forbidden(code = 'FORBIDDEN') {
+    return new ApiError(403, code);
   }
 
-  static conflict(message) {
-    return new ApiError(409, message);
+  static notFound(code, params) {
+    return new ApiError(404, code, { params });
   }
 
-  static internal(message = 'حدث خطأ في السيرفر') {
-    return new ApiError(500, message);
+  static conflict(code) {
+    return new ApiError(409, code);
   }
 }
-
-export default ApiError;

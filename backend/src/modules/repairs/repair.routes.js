@@ -1,51 +1,31 @@
 import { Router } from 'express';
-import * as repairController from './repair.controller.js';
-import repairItemRoutes from './repair-item.routes.js';
-import { authenticate } from '../../middlewares/auth.middleware.js';
-import { restrictTo } from '../../middlewares/role.middleware.js';
+import * as c from './repair.controller.js';
+import { authenticate, restrictTo } from '../../middlewares/auth.middleware.js';
+import { validateIds } from '../../utils/validate.js';
 import {
-  validateIdParam,
+  validateCreateItem,
   validateCreateRepair,
+  validateListQuery,
+  validateUpdateItem,
   validateUpdateRepair,
 } from './repair.validation.js';
 
 const router = Router();
 
-// كل مسارات repairs محمية (أي مستخدم مسجل)
+// التحقق من التوكن مرة واحدة لكل مسارات الطلبات والبنود
 router.use(authenticate);
 
-// ===== Repair Items (nested routes) =====
-// لازم يكون قبل باقي routes عشان ميتعارضش
-router.use('/:id/items', repairItemRoutes);
+router.get('/', validateListQuery, c.listRepairs);
+router.get('/stats', c.getStats);
+router.post('/', validateCreateRepair, c.createRepair);
+router.get('/:id', validateIds('id'), c.getRepair);
+router.patch('/:id', validateIds('id'), validateUpdateRepair, c.updateRepair);
+router.patch('/:id/complete', validateIds('id'), c.completeRepair);
+router.delete('/:id', restrictTo('admin'), validateIds('id'), c.deleteRepair);
 
-// ===== Repairs =====
-
-// GET /api/repairs
-router.get('/', repairController.getAllRepairs);
-
-// GET /api/repairs/:id
-router.get('/:id', validateIdParam, repairController.getRepairById);
-
-// POST /api/repairs
-router.post('/', validateCreateRepair, repairController.createRepair);
-
-// PATCH /api/repairs/:id
-router.patch(
-  '/:id',
-  validateIdParam,
-  validateUpdateRepair,
-  repairController.updateRepair
-);
-
-// PATCH /api/repairs/:id/complete
-router.patch('/:id/complete', validateIdParam, repairController.completeRepair);
-
-// DELETE /api/repairs/:id — admin فقط
-router.delete(
-  '/:id',
-  restrictTo('admin'),
-  validateIdParam,
-  repairController.deleteRepair
-);
+// البنود
+router.post('/:id/items', validateIds('id'), validateCreateItem, c.addItem);
+router.patch('/:id/items/:itemId', validateIds('id', 'itemId'), validateUpdateItem, c.updateItem);
+router.delete('/:id/items/:itemId', validateIds('id', 'itemId'), c.deleteItem);
 
 export default router;

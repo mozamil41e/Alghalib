@@ -1,24 +1,15 @@
 import { Router } from 'express';
 import * as authController from './auth.controller.js';
-import { authenticate } from '../../middlewares/auth.middleware.js';
-import { restrictTo } from '../../middlewares/role.middleware.js';
-import { validateLogin, validateRegister } from './auth.validation.js';
+import { authenticate, restrictTo } from '../../middlewares/auth.middleware.js';
+import { validateChangePassword, validateLogin } from './auth.validation.js';
+import { validateCreateUser } from '../users/user.validation.js';
 
 const router = Router();
 
-// POST /api/auth/login — عام (مش محمي)
+// حدود محاولات الدخول وتغيير كلمة المرور في app.js
 router.post('/login', validateLogin, authController.login);
-
-// POST /api/auth/register — محمي (admin فقط)
-router.post(
-  '/register',
-  authenticate,
-  restrictTo('admin'),
-  validateRegister,
-  authController.register
-);
-
-// GET /api/auth/me — محمي (أي مستخدم مسجل)
+router.post('/register', authenticate, restrictTo('admin'), validateCreateUser, authController.register);
 router.get('/me', authenticate, authController.getMe);
+router.patch('/me/password', authenticate, validateChangePassword, authController.changePassword);
 
 export default router;

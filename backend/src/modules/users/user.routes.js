@@ -1,29 +1,17 @@
 import { Router } from 'express';
 import * as userController from './user.controller.js';
-import { authenticate } from '../../middlewares/auth.middleware.js';
-import { restrictTo } from '../../middlewares/role.middleware.js';
-import { validateIdParam, validateUpdateUser } from './user.validation.js';
+import { authenticate, restrictTo } from '../../middlewares/auth.middleware.js';
+import { validateIds } from '../../utils/validate.js';
+import { validateUpdateUser } from './user.validation.js';
 
 const router = Router();
 
-// كل مسارات users محمية + admin فقط
+// إدارة المستخدمين للمدير فقط. الإنشاء: POST /auth/register
 router.use(authenticate, restrictTo('admin'));
 
-// GET /api/users
-router.get('/', userController.getAllUsers);
-
-// GET /api/users/:id
-router.get('/:id', validateIdParam, userController.getUserById);
-
-// PATCH /api/users/:id
-router.patch(
-  '/:id',
-  validateIdParam,
-  validateUpdateUser,
-  userController.updateUser
-);
-
-// DELETE /api/users/:id
-router.delete('/:id', validateIdParam, userController.deactivateUser);
+router.get('/', userController.listUsers);
+router.get('/:id', validateIds('id'), userController.getUser);
+router.patch('/:id', validateIds('id'), validateUpdateUser, userController.updateUser);
+router.delete('/:id', validateIds('id'), userController.deactivateUser);
 
 export default router;
