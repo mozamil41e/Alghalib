@@ -98,6 +98,18 @@
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
     min-height: 100dvh;
+    /* التطبيق المثبّت بملء الشاشة: لا يدخل المحتوى تحت الكاميرا أو شريط الحالة */
+    padding-top: env(safe-area-inset-top);
+  }
+  /* شريط بلون الواجهة فوق المحتوى في منطقة الكاميرا، حتى لا يظهر المحتوى المتمرّر خلفها */
+  body::before {
+    content: "";
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    z-index: 50;
+    height: env(safe-area-inset-top);
+    background: var(--color-primary);
   }
   :focus-visible {
     outline: 2px solid var(--color-gold);

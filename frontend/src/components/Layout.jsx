@@ -106,7 +106,7 @@ export function TopBar({ title, back = '/', trailing }) {
   const navigate = useNavigate();
   const { t, dir } = useI18n();
   return (
-    <header className="no-print sticky top-0 z-20 border-b border-outline bg-surface-container">
+    <header className="no-print sticky top-[env(safe-area-inset-top)] z-20 border-b border-outline bg-surface-container">
       <div className="mx-auto flex min-h-[64px] max-w-6xl items-center gap-sm px-sm">
         <IconButton
           icon={backIcon(dir)}

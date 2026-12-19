@@ -84,7 +84,7 @@ export default function OrdersPage() {
         </Link>
       </header>
 
-      <div className="sticky top-0 z-10 -mx-lg mb-lg flex flex-col gap-md bg-surface px-lg pt-sm pb-md">
+      <div className="sticky top-[env(safe-area-inset-top)] z-10 -mx-lg mb-lg flex flex-col gap-md bg-surface px-lg pt-sm pb-md">
         <div>
           <label className="relative block">
             <span className="sr-only">{t('orders.search')}</span>
