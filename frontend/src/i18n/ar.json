@@ -88,9 +88,9 @@
     "empty": "لا توجد طلبات بعد",
     "emptyHint": "أضف أول طلب إصلاح ليظهر هنا",
     "noResults": "لا توجد طلبات مطابقة",
-    "noResultsHint": "جرّب كلمة بحث أخرى أو حالة مختلفة",
-    "loadMore": "عرض المزيد"
+    "noResultsHint": "جرّب كلمة بحث أخرى أو حالة مختلفة"
   },
+  "pagination": { "label": "صفحات الطلبات", "previous": "الصفحة السابقة", "next": "الصفحة التالية", "page": "صفحة {page}", "pageOf": "صفحة {page} من {pages}" },
   "orderForm": {
     "newTitle": "طلب جديد",
     "vehicleSection": "بيانات المركبة والمالك",

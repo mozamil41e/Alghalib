@@ -101,6 +101,32 @@ describe('orders list', () => {
     expect(screen.getAllByText('مكتمل').length).toBeGreaterThan(0);
   });
 
+  it('shows 10 orders a page and moves to the next page', async () => {
+    repairsApi.list.mockImplementation(async ({ page }) => ({
+      data: [order({ id: page, repair_number: `WS-2026-0000${page}` })],
+      meta: { count: 1, total: 25, page, limit: 10, pages: 3 },
+    }));
+    renderApp('/', { user: mechanic });
+    expect(await screen.findByText('WS-2026-00001')).toBeInTheDocument();
+    expect(repairsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, limit: 10 }));
+    expect(screen.getByRole('button', { name: 'الصفحة السابقة' })).toBeDisabled();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'الصفحة التالية' }));
+    expect(await screen.findByText('WS-2026-00002')).toBeInTheDocument();
+    expect(repairsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, limit: 10 }));
+  });
+
+  it('starts again from page 1 when the status filter changes', async () => {
+    repairsApi.list.mockImplementation(async ({ page }) => ({
+      data: [order({ id: page })],
+      meta: { count: 1, total: 25, page, limit: 10, pages: 3 },
+    }));
+    renderApp('/?page=2', { user: mechanic });
+    await waitFor(() => expect(repairsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 })));
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'مكتمل' }));
+    await waitFor(() => expect(repairsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'completed', page: 1 })));
+  });
+
   it('filters by status', async () => {
     renderApp('/', { user: mechanic });
     await screen.findByText('لا توجد طلبات بعد');

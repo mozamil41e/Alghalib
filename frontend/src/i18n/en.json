@@ -60,9 +60,9 @@
     "empty": "No orders yet",
     "emptyHint": "Add the first repair order to see it here",
     "noResults": "No matching orders",
-    "noResultsHint": "Try another search or status",
-    "loadMore": "Show more"
+    "noResultsHint": "Try another search or status"
   },
+  "pagination": { "label": "Orders pages", "previous": "Previous page", "next": "Next page", "page": "Page {page}", "pageOf": "Page {page} of {pages}" },
   "orderForm": {
     "newTitle": "New order",
     "vehicleSection": "Vehicle and owner",

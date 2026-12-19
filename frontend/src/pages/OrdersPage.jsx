@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import Icon from '../components/Icon.jsx';
-import Button from '../components/Button.jsx';
 import OrderCard, { OrderCardSkeleton } from '../components/OrderCard.jsx';
 import EmptyState, { ErrorState } from '../components/EmptyState.jsx';
+import Pagination from '../components/Pagination.jsx';
 import { Page } from '../components/Layout.jsx';
 import { STATUSES } from '../components/StatusBadge.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -12,7 +12,7 @@ import { useDebounced } from '../hooks/useDebounced.js';
 import { repairsApi } from '../services/endpoints.js';
 import { firstName, greetingKey, initials } from '../utils/format.js';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 10;
 
 export default function OrdersPage() {
   const { user, isAdmin } = useAuth();
@@ -21,43 +21,50 @@ export default function OrdersPage() {
   const status = STATUSES.includes(params.get('status')) ? params.get('status') : '';
   const [search, setSearch] = useState(params.get('q') ?? '');
   const q = useDebounced(search.trim());
+  const page = Math.max(1, Number.parseInt(params.get('page'), 10) || 1);
 
-  const [state, setState] = useState({ orders: [], meta: null, loading: true, error: null, loadingMore: false });
+  const [state, setState] = useState({ orders: [], meta: null, loading: true, error: null });
 
-  // الفلتر والبحث في الرابط، فيبقيان عند الرجوع من التفاصيل
+  // الفلتر والبحث والصفحة في الرابط، فتبقى عند الرجوع من التفاصيل. بحث جديد يبدأ من الصفحة الأولى
   useEffect(() => {
-    const next = new URLSearchParams();
-    if (status) next.set('status', status);
+    if ((params.get('q') ?? '') === q) return;
+    const next = new URLSearchParams(params);
     if (q) next.set('q', q);
+    else next.delete('q');
+    next.delete('page');
     setParams(next, { replace: true });
-  }, [status, q, setParams]);
+  }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const goToPage = (target, { replace = false } = {}) => {
+    const next = new URLSearchParams(params);
+    if (target > 1) next.set('page', String(target));
+    else next.delete('page');
+    setParams(next, { replace });
+    if (!replace) window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   useEffect(() => {
     let active = true;
     setState(s => ({ ...s, loading: true, error: null }));
     repairsApi
-      .list({ status: status || undefined, q: q || undefined, limit: PAGE_SIZE, page: 1 })
-      .then(({ data, meta }) => active && setState({ orders: data, meta, loading: false, error: null, loadingMore: false }))
+      .list({ status: status || undefined, q: q || undefined, limit: PAGE_SIZE, page })
+      .then(({ data, meta }) => {
+        if (!active) return;
+        // صفحة لم تعد موجودة (رابط قديم أو حُذفت طلبات): إلى آخر صفحة
+        if (meta.pages > 0 && page > meta.pages) return goToPage(meta.pages, { replace: true });
+        setState({ orders: data, meta, loading: false, error: null });
+      })
       .catch(error => active && setState(s => ({ ...s, loading: false, error })));
     return () => {
       active = false;
     };
-  }, [status, q, state.retry]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  async function loadMore() {
-    setState(s => ({ ...s, loadingMore: true }));
-    try {
-      const { data, meta } = await repairsApi.list({ status: status || undefined, q: q || undefined, limit: PAGE_SIZE, page: state.meta.page + 1 });
-      setState(s => ({ ...s, orders: [...s.orders, ...data], meta, loadingMore: false }));
-    } catch (error) {
-      setState(s => ({ ...s, loadingMore: false, error }));
-    }
-  }
+  }, [status, q, page, state.retry]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setStatus = value => {
     const next = new URLSearchParams(params);
     if (value) next.set('status', value);
     else next.delete('status');
+    next.delete('page');
     setParams(next, { replace: true });
   };
 
@@ -155,13 +162,7 @@ export default function OrdersPage() {
               </li>
             ))}
           </ul>
-          {state.meta && state.meta.page < state.meta.pages && (
-            <div className="mt-lg flex justify-center">
-              <Button variant="secondary" loading={state.loadingMore} onClick={loadMore}>
-                {t('orders.loadMore')}
-              </Button>
-            </div>
-          )}
+          {state.meta && <Pagination page={state.meta.page} pages={state.meta.pages} onChange={goToPage} />}
         </>
       )}
 

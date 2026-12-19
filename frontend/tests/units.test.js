@@ -10,6 +10,7 @@ import { canChangeStatus, canEditOrder, canReopen, completeBlockReason } from '.
 import { normalizeError } from '../src/services/api.js';
 import { initials } from '../src/utils/format.js';
 import { reportSummary } from '../src/utils/report.js';
+import { pageList } from '../src/components/Pagination.jsx';
 
 const SRC = path.resolve(import.meta.dirname, '../src');
 const sources = () =>
@@ -122,5 +123,19 @@ describe('whatsapp / share summary', () => {
   it('leaves the line out when there is no description', () => {
     expect(reportSummary({ ...order, description: null }, null, t, 'ar')).not.toContain('وصف المشكلة');
     expect(reportSummary({ ...order, description: '  ' }, null, t, 'ar')).not.toContain('وصف المشكلة');
+  });
+});
+
+describe('pagination numbers', () => {
+  it('shows every page up to 7', () => {
+    expect(pageList(1, 1)).toEqual([1]);
+    expect(pageList(4, 7)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it('keeps the first, the last and the pages around the current one', () => {
+    expect(pageList(1, 20)).toEqual([1, 2, 3, 4, '…', 20]);
+    expect(pageList(10, 20)).toEqual([1, '…', 9, 10, 11, '…', 20]);
+    expect(pageList(20, 20)).toEqual([1, '…', 17, 18, 19, 20]);
+    expect(pageList(4, 20)).toEqual([1, 2, 3, 4, 5, '…', 20]);
   });
 });
