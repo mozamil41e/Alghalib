@@ -5,7 +5,7 @@ import ar from '../src/i18n/ar.json';
 import en from '../src/i18n/en.json';
 import { translate } from '../src/i18n/i18n.js';
 import { ICONS } from '../src/components/icons.generated.js';
-import { displayPhone, digitsOnly, localDigits, whatsappLink } from '../src/utils/phone.js';
+import { displayPhone, digitsOnly, localDigits, phoneInput, whatsappLink } from '../src/utils/phone.js';
 import { canChangeStatus, canEditOrder, canReopen, completeBlockReason } from '../src/utils/permissions.js';
 import { normalizeError } from '../src/services/api.js';
 import { initials } from '../src/utils/format.js';
@@ -137,5 +137,20 @@ describe('pagination numbers', () => {
     expect(pageList(10, 20)).toEqual([1, '…', 9, 10, 11, '…', 20]);
     expect(pageList(20, 20)).toEqual([1, '…', 17, 18, 19, 20]);
     expect(pageList(4, 20)).toEqual([1, 2, 3, 4, 5, '…', 20]);
+  });
+});
+
+describe('phone field input', () => {
+  it('keeps digits only, at most 9', () => {
+    expect(phoneInput('5512345678')).toBe('551234567');
+    expect(phoneInput('55 123-45a67')).toBe('551234567');
+    expect(phoneInput('٥٥١٢٣٤٥٦٧')).toBe('551234567');
+  });
+
+  it('keeps the 9 local digits of a pasted full number', () => {
+    expect(phoneInput('+966 55 123 4567')).toBe('551234567');
+    expect(phoneInput('00966551234567')).toBe('551234567');
+    expect(phoneInput('0551234567')).toBe('551234567');
+    expect(phoneInput('05')).toBe('5');
   });
 });

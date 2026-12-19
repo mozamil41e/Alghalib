@@ -22,3 +22,14 @@ export function whatsappLink(stored, text) {
 export function digitsOnly(value) {
   return value.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) & 0xf)).replace(/\D/g, '');
 }
+
+/**
+ * قيمة حقل الجوال أثناء الكتابة: أرقام فقط وحتى 9.
+ * رقم ملصوق كاملاً (+966 55…، 00966…، 055…) يبقى منه الأرقام التسعة.
+ */
+export function phoneInput(value) {
+  let d = digitsOnly(value);
+  if (d.length > 9) d = d.replace(/^(00966|966|0)/, '');
+  else if (d.startsWith('0')) d = d.slice(1);
+  return d.slice(0, 9);
+}

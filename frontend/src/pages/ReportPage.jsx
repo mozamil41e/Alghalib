@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import Button from '../components/Button.jsx';
-import Icon from '../components/Icon.jsx';
 import { ErrorState, Skeleton } from '../components/EmptyState.jsx';
 import { TopBar } from '../components/Layout.jsx';
 import { useI18n } from '../context/I18nContext.jsx';
@@ -81,9 +80,7 @@ export default function ReportPage() {
               {settings.address && <p className="text-body text-on-surface-variant">{settings.address}</p>}
               {settings.phone && <p className="ltr text-body text-on-surface-variant">{settings.phone}</p>}
             </div>
-            <span className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-primary text-gold">
-              <Icon name="car_repair" size={32} />
-            </span>
+            <img src="/logo.svg" alt={settings.name} width="96" height="96" className="size-24 shrink-0" />
           </header>
 
           <div className="flex flex-wrap items-end justify-between gap-md">
