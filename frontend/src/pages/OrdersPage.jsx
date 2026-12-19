@@ -12,7 +12,7 @@ import { useDebounced } from '../hooks/useDebounced.js';
 import { repairsApi } from '../services/endpoints.js';
 import { firstName, greetingKey, initials } from '../utils/format.js';
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 12;
 
 export default function OrdersPage() {
   const { user, isAdmin } = useAuth();
@@ -72,7 +72,7 @@ export default function OrdersPage() {
   const total = state.meta?.total ?? 0;
 
   return (
-    <Page wide={isAdmin}>
+    <Page wide={isAdmin} className="pb-[104px]">
       <header className="mb-2xl flex items-center justify-between gap-md">
         <div className="min-w-0">
           <h1 className="text-h1 font-bold">

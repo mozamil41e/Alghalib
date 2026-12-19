@@ -50,8 +50,8 @@ export default function LoginPage() {
   const notice = !error && expiredCode && EXPIRED_MESSAGES[expiredCode];
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-2xl px-lg py-3xl">
-      <div className="absolute end-lg top-lg">
+    <main className="flex min-h-[calc(100dvh-env(safe-area-inset-top))] flex-col items-center justify-center gap-2xl px-lg py-3xl">
+      <div className="absolute end-lg top-[calc(env(safe-area-inset-top)+var(--spacing-lg))]">
         <LanguageSwitch compact />
       </div>
       <div className="flex flex-col items-center gap-md text-center">
