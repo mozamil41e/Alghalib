@@ -125,6 +125,17 @@ describe('migrations', () => {
     }
   });
 
+  it('add the list indexes (002) and drop the status index they replace', async () => {
+    const [rows] = await pool.query(
+      "SELECT DISTINCT INDEX_NAME AS name FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'repair_orders'"
+    );
+    const names = rows.map(r => r.name);
+    expect(names).toEqual(
+      expect.arrayContaining(['idx_repair_orders_created_search', 'idx_repair_orders_status_created', 'idx_repair_orders_creator_status'])
+    );
+    expect(names).not.toContain('idx_repair_orders_status');
+  });
+
   it('refuse to build over legacy v1 tables', async () => {
     const fakeConn = { query: async () => [[{ name: 'users' }, { name: 'repair_items' }]] };
     await expect(initial.up(fakeConn)).rejects.toThrow(/Legacy tables found \(users, repair_items\)/);

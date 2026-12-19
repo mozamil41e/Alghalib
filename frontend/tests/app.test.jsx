@@ -108,12 +108,12 @@ describe('orders list', () => {
     }));
     renderApp('/', { user: mechanic });
     expect(await screen.findByText('WS-2026-00001')).toBeInTheDocument();
-    expect(repairsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, limit: 12 }));
+    expect(repairsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, limit: 12 }), expect.anything());
     expect(screen.getByRole('button', { name: 'الصفحة السابقة' })).toBeDisabled();
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'الصفحة التالية' }));
     expect(await screen.findByText('WS-2026-00002')).toBeInTheDocument();
-    expect(repairsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, limit: 12 }));
+    expect(repairsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2, limit: 12 }), expect.anything());
   });
 
   it('starts again from page 1 when the status filter changes', async () => {
@@ -122,16 +122,31 @@ describe('orders list', () => {
       meta: { count: 1, total: 30, page, limit: 12, pages: 3 },
     }));
     renderApp('/?page=2', { user: mechanic });
-    await waitFor(() => expect(repairsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 })));
+    await waitFor(() => expect(repairsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ page: 2 }), expect.anything()));
     await userEvent.setup().click(screen.getByRole('tab', { name: 'مكتمل' }));
-    await waitFor(() => expect(repairsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'completed', page: 1 })));
+    await waitFor(() => expect(repairsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'completed', page: 1 }), expect.anything()));
+  });
+
+  it('shows the saved list at once when coming back from an order', async () => {
+    repairsApi.list.mockResolvedValue({ data: [order()], meta: { count: 1, total: 1, page: 1, limit: 12, pages: 1 } });
+    repairsApi.get.mockResolvedValue(order());
+    renderApp('/', { user: mechanic });
+    const user = userEvent.setup();
+    await user.click(await screen.findByText('تويوتا كامري 2020'));
+    await screen.findByRole('button', { name: 'إكمال الطلب' });
+
+    // الخادم لا يرد هذه المرة: القائمة تظهر من النسخة المحفوظة
+    repairsApi.list.mockReturnValue(new Promise(() => {}));
+    await user.click(screen.getByRole('button', { name: 'رجوع' }));
+    expect(await screen.findByText('لديك طلب واحد مسجل')).toBeInTheDocument();
+    expect(screen.getByText('تويوتا كامري 2020')).toBeInTheDocument();
   });
 
   it('filters by status', async () => {
     renderApp('/', { user: mechanic });
     await screen.findByText('لا توجد طلبات بعد');
     await userEvent.setup().click(screen.getByRole('tab', { name: 'قيد التنفيذ' }));
-    await waitFor(() => expect(repairsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'in_progress' })));
+    await waitFor(() => expect(repairsApi.list).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'in_progress' }), expect.anything()));
   });
 });
 

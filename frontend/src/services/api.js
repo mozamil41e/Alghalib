@@ -29,6 +29,7 @@ api.interceptors.response.use(
  * الرسالة من الخادم (مترجمة حسب Accept-Language)، وأخطاء الحقول مفهرسة باسم الحقل.
  */
 export function normalizeError(error) {
+  if (error?.code === 'ERR_CANCELED') return { status: 0, code: 'CANCELED', message: '', fieldErrors: {} };
   const body = error.response?.data;
   if (body && typeof body === 'object' && body.code) {
     const fieldErrors = {};

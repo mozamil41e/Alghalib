@@ -1,3 +1,5 @@
+import { cache } from './cache.js';
+
 // التوكن: localStorage عند "تذكرني"، وإلا sessionStorage (يُمسح بإغلاق المتصفح)
 const KEY = 'alghalib.token';
 const listeners = new Set();
@@ -29,6 +31,7 @@ export const session = {
   clear() {
     safe(() => localStorage.removeItem(KEY));
     safe(() => sessionStorage.removeItem(KEY));
+    cache.clear(); // بيانات المستخدم السابق لا تبقى في الذاكرة
   },
 
   /** الجلسة انتهت من جهة الخادم (401 أو حساب معطّل) */

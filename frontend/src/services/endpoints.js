@@ -1,4 +1,5 @@
 import { api, unwrap } from './api.js';
+import { cache, keys } from './cache.js';
 
 // دالة لكل مسار في الـ API. الصفحات لا تستعمل axios مباشرة.
 
@@ -18,7 +19,7 @@ export const usersApi = {
 
 export const repairsApi = {
   /** يرجع { data, meta } */
-  list: params => api.get('/repairs', { params }).then(r => ({ data: r.data.data, meta: r.data.meta })),
+  list: (params, { signal } = {}) => api.get('/repairs', { params, signal }).then(r => ({ data: r.data.data, meta: r.data.meta })),
   stats: () => api.get('/repairs/stats').then(unwrap),
   get: id => api.get(`/repairs/${id}`).then(unwrap),
   create: body => api.post('/repairs', body).then(unwrap),
@@ -30,9 +31,24 @@ export const repairsApi = {
   removeItem: (id, itemId) => api.delete(`/repairs/${id}/items/${itemId}`).then(unwrap),
 };
 
+// بيانات الورشة نادراً ما تتغيّر: تُجلب مرة في الجلسة (كانت مع كل تفاصيل طلب وكل تقرير)
+let settingsRequest = null;
 export const settingsApi = {
-  get: () => api.get('/settings').then(unwrap),
-  update: body => api.patch('/settings', body).then(unwrap),
+  get: () => {
+    const saved = cache.get(keys.settings);
+    if (saved) return Promise.resolve(saved);
+    settingsRequest ??= api
+      .get('/settings')
+      .then(unwrap)
+      .then(data => (cache.set(keys.settings, data), data))
+      .finally(() => (settingsRequest = null));
+    return settingsRequest;
+  },
+  update: body =>
+    api
+      .patch('/settings', body)
+      .then(unwrap)
+      .then(data => (cache.set(keys.settings, data), data)),
 };
 
 export const docsApi = {

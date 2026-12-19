@@ -75,6 +75,16 @@ api.interceptors.response.use(r => r, err => {
 - After a mutation, update local state from the response (the API returns the changed object) or reload; disable the submit button while pending.
 - Search input is debounced (300ms) and sent as `?q=`; status chips send `?status=`.
 
+## Client cache (`services/cache.js`)
+- In memory only, never on the device. `session.clear()` empties it on every sign-in, sign-out and expiry, so the next user on a shared phone never sees the previous user's data. Tests clear it in `tests/setup.js`.
+- Stale-while-revalidate: `useAsync(fn, deps, { cacheKey })` shows the saved copy at once and refreshes in the background. Render the skeleton only when loading **and** nothing is saved.
+- An error of 404/403 wins over a saved copy (the order was deleted or is no longer allowed).
+- After a mutation call `rememberOrder(order)` (updates the order and every saved list it appears in, drops stats); after a create or delete call `forgetLists()`.
+- Workshop settings: fetched once per session by `settingsApi.get()` (concurrent calls share one request); `settingsApi.update` stores the new values.
+- The orders list cancels the previous request (`AbortController`, `signal`) when the query changes; a cancelled request comes back as code `CANCELED` and is ignored.
+- Use the fixed `keys` from `cache.js`, never ad-hoc key strings.
+- Why: about 160 ms of every request is the hop from Hostinger's edge to the app (measured 2026-12-19), so fewer requests helps more than faster queries.
+
 ## Report, share, WhatsApp
 - `/repairs/:id/report` renders the A4 sheet from the order + `GET /settings`; "طباعة"/"حفظ PDF" call `window.print()` with print CSS.
 - Share: `navigator.share({ title, text, url })` when available, else copy the link.

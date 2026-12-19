@@ -12,6 +12,7 @@ import { TopBar } from '../components/Layout.jsx';
 import { useI18n } from '../context/I18nContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { repairsApi } from '../services/endpoints.js';
+import { forgetLists } from '../services/cache.js';
 
 export default function RepairCreatePage() {
   const { t } = useI18n();
@@ -36,6 +37,7 @@ export default function RepairCreatePage() {
     setSaving(true);
     try {
       const order = await repairsApi.create({ ...orderBody(values), items });
+      forgetLists(); // الطلب الجديد يظهر أعلى القائمة عند الرجوع إليها
       toast.success(t('orderForm.created', { number: order.repair_number }));
       navigate(`/repairs/${order.id}`, { replace: true });
     } catch (err) {

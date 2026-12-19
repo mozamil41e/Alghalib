@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import request from 'supertest';
 import app from '../src/app.js';
 import pool from '../src/config/database.js';
+import { clearSettingsCache } from '../src/modules/settings/settings.service.js';
 
 export { pool };
 
@@ -14,6 +15,7 @@ export async function resetDb() {
   await pool.query('DELETE FROM repair_number_sequences');
   await pool.query('DELETE FROM users');
   await pool.query("UPDATE workshop_settings SET name = 'الغالب', address = NULL, phone = NULL WHERE id = 1");
+  clearSettingsCache(); // التعديل المباشر لا يمر بالخادم
 }
 
 let counter = 0;

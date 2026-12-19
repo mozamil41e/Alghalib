@@ -208,6 +208,17 @@ describe('GET /repairs', () => {
     expect(res.body.meta).toEqual({ count: 1, total: 3, page: 2, limit: 2, pages: 2 });
   });
 
+  it('keeps newest-first order across pages, inside the mechanic scope', async () => {
+    const all = (await api().get(REPAIRS).set(admin.auth)).body.data.map(o => o.id);
+    const pages = [];
+    for (const page of [1, 2]) pages.push(...(await api().get(`${REPAIRS}?limit=2&page=${page}`).set(admin.auth)).body.data.map(o => o.id));
+    expect(pages).toEqual(all);
+
+    const mine = await api().get(`${REPAIRS}?limit=1&page=1`).set(mech.auth);
+    expect(mine.body.data.every(o => o.created_by === mech.id)).toBe(true);
+    expect(mine.body.meta.total).toBe((await api().get(REPAIRS).set(mech.auth)).body.data.length);
+  });
+
   it('validates the query', async () => {
     const res = await api().get(`${REPAIRS}?status=done&limit=500&page=0`).set(admin.auth);
     expect(res.status).toBe(400);

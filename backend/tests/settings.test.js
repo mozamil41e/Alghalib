@@ -23,6 +23,17 @@ describe('GET /settings', () => {
   it('requires a token', async () => {
     expect((await api().get(SETTINGS)).status).toBe(401);
   });
+
+  it('is kept in server memory until the admin updates it', async () => {
+    await api().get(SETTINGS).set(mech.auth);
+    // تعديل مباشر لا يمر بالخادم: النسخة المحفوظة تبقى
+    await pool.query("UPDATE workshop_settings SET name = 'من خارج الخادم' WHERE id = 1");
+    expect((await api().get(SETTINGS).set(mech.auth)).body.data.name).toBe('الغالب');
+
+    // تعديل المدير يمسحها، فيقرأ الجميع القيمة الجديدة
+    await api().patch(SETTINGS).set(admin.auth).send({ phone: '+966 11 000 0000' });
+    expect((await api().get(SETTINGS).set(mech.auth)).body.data).toMatchObject({ name: 'من خارج الخادم', phone: '+966 11 000 0000' });
+  });
 });
 
 describe('PATCH /settings', () => {

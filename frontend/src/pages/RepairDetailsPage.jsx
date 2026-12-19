@@ -15,6 +15,7 @@ import { useI18n } from '../context/I18nContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useAsync } from '../hooks/useAsync.js';
 import { repairsApi, settingsApi } from '../services/endpoints.js';
+import { cache, forgetLists, keys, rememberOrder } from '../services/cache.js';
 import { formatDate } from '../utils/format.js';
 import { displayPhone, localDigits, whatsappLink } from '../utils/phone.js';
 import { canChangeStatus, canDeleteOrder, canEditOrder, canReopen, completeBlockReason } from '../utils/permissions.js';
@@ -26,7 +27,9 @@ export default function RepairDetailsPage() {
   const { t, lang } = useI18n();
   const toast = useToast();
   const navigate = useNavigate();
-  const { data: order, error, loading, reload, setData } = useAsync(() => repairsApi.get(id), [id]);
+  const { data: order, error, loading, reload, setData } = useAsync(() => repairsApi.get(id), [id], {
+    cacheKey: keys.order(id),
+  });
 
   const [editing, setEditing] = useState(false);
   const [itemDialog, setItemDialog] = useState(null); // null | { item?: object }
@@ -34,7 +37,9 @@ export default function RepairDetailsPage() {
   const [busy, setBusy] = useState(null); // اسم الإجراء الجاري
 
   if (loading && !order) return <DetailsSkeleton title={t('details.title')} />;
-  if (error && !order) {
+  // طلب حُذف أو لم يعد مسموحاً: الخطأ يغلب النسخة المحفوظة
+  const gone = error?.status === 404 || error?.status === 403;
+  if (error && (!order || gone)) {
     return (
       <>
         <TopBar title={t('details.title')} />
@@ -49,12 +54,18 @@ export default function RepairDetailsPage() {
   const statusChangeable = canChangeStatus(user, order);
   const blockReason = completeBlockReason(order);
 
+  /** يحدّث الصفحة ونسخة الطلب في القوائم المحفوظة، فيظهر التعديل فور الرجوع إليها */
+  const save = updated => {
+    setData(updated);
+    rememberOrder(updated);
+  };
+
   /** ينفّذ إجراءً على الطلب ويحدّث الصفحة من الرد */
   async function run(name, action, successKey) {
     setBusy(name);
     try {
       const updated = await action();
-      if (updated) setData(updated);
+      if (updated && name !== 'deleteOrder') save(updated);
       if (successKey) toast.success(t(successKey));
       return true;
     } catch (err) {
@@ -67,7 +78,7 @@ export default function RepairDetailsPage() {
   }
 
   // البنود تغيّر الطلب كله (العدد والتحديث): نعيد جلبه
-  const refresh = () => repairsApi.get(id).then(setData);
+  const refresh = () => repairsApi.get(id).then(save);
 
   async function share() {
     const text = shareText(order, t, lang);
@@ -130,7 +141,7 @@ export default function RepairDetailsPage() {
               order={order}
               onCancel={() => setEditing(false)}
               onSaved={updated => {
-                setData(updated);
+                save(updated);
                 setEditing(false);
                 toast.success(t('details.saved'));
               }}
@@ -326,7 +337,11 @@ export default function RepairDetailsPage() {
         onClose={() => setConfirm(null)}
         onConfirm={async () => {
           const ok = await run('deleteOrder', () => repairsApi.remove(order.id), 'details.deleted');
-          if (ok) navigate('/', { replace: true });
+          if (ok) {
+            cache.drop(keys.order(order.id));
+            forgetLists();
+            navigate('/', { replace: true });
+          }
         }}
       />
     </>

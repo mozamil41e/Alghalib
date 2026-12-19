@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useI18n } from '../context/I18nContext.jsx';
 import { useDebounced } from '../hooks/useDebounced.js';
 import { repairsApi } from '../services/endpoints.js';
+import { cache, keys } from '../services/cache.js';
 import { firstName, greetingKey, initials } from '../utils/format.js';
 
 const PAGE_SIZE = 12;
@@ -23,7 +24,16 @@ export default function OrdersPage() {
   const q = useDebounced(search.trim());
   const page = Math.max(1, Number.parseInt(params.get('page'), 10) || 1);
 
-  const [state, setState] = useState({ orders: [], meta: null, loading: true, error: null });
+  const query = { status: status || undefined, q: q || undefined, limit: PAGE_SIZE, page };
+  const listKey = keys.list(query);
+
+  // cached: المعروض نسخة محفوظة لهذه الصفحة نفسها، والطلب يحدّثها في الخلفية (بلا هيكل تحميل)
+  const [state, setState] = useState(() => {
+    const saved = cache.get(listKey);
+    return saved
+      ? { orders: saved.data, meta: saved.meta, loading: true, cached: true, error: null }
+      : { orders: [], meta: null, loading: true, cached: false, error: null };
+  });
 
   // الفلتر والبحث والصفحة في الرابط، فتبقى عند الرجوع من التفاصيل. بحث جديد يبدأ من الصفحة الأولى
   useEffect(() => {
@@ -44,20 +54,28 @@ export default function OrdersPage() {
   };
 
   useEffect(() => {
-    let active = true;
-    setState(s => ({ ...s, loading: true, error: null }));
+    // بحث أو صفحة جديدة قبل وصول الرد السابق: يُلغى السابق بدل إرساله وتجاهل نتيجته
+    const controller = new AbortController();
+    const saved = cache.get(listKey);
+    setState(s =>
+      saved
+        ? { orders: saved.data, meta: saved.meta, loading: true, cached: true, error: null }
+        : { ...s, orders: [], loading: true, cached: false, error: null }
+    );
     repairsApi
-      .list({ status: status || undefined, q: q || undefined, limit: PAGE_SIZE, page })
+      .list(query, { signal: controller.signal })
       .then(({ data, meta }) => {
-        if (!active) return;
+        if (controller.signal.aborted) return;
         // صفحة لم تعد موجودة (رابط قديم أو حُذفت طلبات): إلى آخر صفحة
         if (meta.pages > 0 && page > meta.pages) return goToPage(meta.pages, { replace: true });
-        setState({ orders: data, meta, loading: false, error: null });
+        cache.set(listKey, { data, meta });
+        setState({ orders: data, meta, loading: false, cached: false, error: null });
       })
-      .catch(error => active && setState(s => ({ ...s, loading: false, error })));
-    return () => {
-      active = false;
-    };
+      .catch(error => {
+        if (error.code === 'CANCELED') return;
+        setState(s => ({ ...s, loading: false, error }));
+      });
+    return () => controller.abort();
   }, [status, q, page, state.retry]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setStatus = value => {
@@ -79,7 +97,7 @@ export default function OrdersPage() {
             {t(greetingKey(), { name: firstName(user.name) })}
           </h1>
           <p className="text-body text-on-surface-variant" aria-live="polite">
-            {state.loading ? '\u00a0' : t(filtered ? 'orders.foundCount' : isAdmin ? 'orders.allCount' : 'orders.myCount', { count: total })}
+            {state.loading && !state.cached ? '\u00a0' : t(filtered ? 'orders.foundCount' : isAdmin ? 'orders.allCount' : 'orders.myCount', { count: total })}
           </p>
         </div>
         <Link
@@ -128,7 +146,7 @@ export default function OrdersPage() {
 
       {state.error && !state.orders.length ? (
         <ErrorState error={state.error} retryLabel={t('common.retry')} onRetry={() => setState(s => ({ ...s, retry: (s.retry ?? 0) + 1 }))} />
-      ) : state.loading ? (
+      ) : state.loading && !state.cached ? (
         <div className={`grid gap-md ${isAdmin ? 'lg:grid-cols-2 xl:grid-cols-3' : ''}`} aria-busy="true" aria-label={t('common.loading')}>
           {[0, 1, 2].map(i => (
             <OrderCardSkeleton key={i} />

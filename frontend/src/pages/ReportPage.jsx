@@ -7,6 +7,8 @@ import { useI18n } from '../context/I18nContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useAsync } from '../hooks/useAsync.js';
 import { repairsApi, settingsApi } from '../services/endpoints.js';
+import { cache, keys, rememberOrder } from '../services/cache.js';
+import logoUrl from '../assets/logo.svg';
 import { formatDate } from '../utils/format.js';
 import { displayPhone, whatsappLink } from '../utils/phone.js';
 import { reportSummary } from '../utils/report.js';
@@ -18,9 +20,17 @@ export default function ReportPage() {
   const { t, lang } = useI18n();
   const toast = useToast();
   const { data, error, loading, reload } = useAsync(
-    () => Promise.all([repairsApi.get(id), settingsApi.get()]).then(([order, settings]) => ({ order, settings })),
+    () =>
+      Promise.all([repairsApi.get(id), settingsApi.get()]).then(([order, settings]) => {
+        rememberOrder(order);
+        return { order, settings };
+      }),
     [id]
   );
+  // من صفحة التفاصيل: الطلب والإعدادات محفوظان، فيظهر التقرير فوراً والطلب يتحدّث في الخلفية
+  const savedOrder = cache.get(keys.order(id));
+  const savedSettings = cache.get(keys.settings);
+  const view = data ?? (savedOrder && savedSettings ? { order: savedOrder, settings: savedSettings } : undefined);
 
   // ?print=1 من زر "طباعة" في التفاصيل
   const autoPrint = params.get('print') === '1';
@@ -32,7 +42,7 @@ export default function ReportPage() {
     return undefined;
   }, [autoPrint, data]);
 
-  if (loading && !data) {
+  if (loading && !view) {
     return (
       <>
         <TopBar title={t('report.title')} />
@@ -42,7 +52,7 @@ export default function ReportPage() {
       </>
     );
   }
-  if (error) {
+  if (error && (!view || error.status === 404 || error.status === 403)) {
     return (
       <>
         <TopBar title={t('report.title')} />
@@ -53,7 +63,7 @@ export default function ReportPage() {
     );
   }
 
-  const { order, settings } = data;
+  const { order, settings } = view;
   const text = reportSummary(order, settings, t, lang);
 
   async function share() {
@@ -80,7 +90,7 @@ export default function ReportPage() {
               {settings.address && <p className="text-body text-on-surface-variant">{settings.address}</p>}
               {settings.phone && <p className="ltr text-body text-on-surface-variant">{settings.phone}</p>}
             </div>
-            <img src="/logo.svg" alt={settings.name} width="96" height="96" className="size-24 shrink-0" />
+            <img src={logoUrl} alt={settings.name} width="96" height="96" className="size-24 shrink-0" />
           </header>
 
           <div className="flex flex-wrap items-end justify-between gap-md">

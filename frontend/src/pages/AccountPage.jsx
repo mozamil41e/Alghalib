@@ -13,6 +13,7 @@ import { useI18n } from '../context/I18nContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useAsync } from '../hooks/useAsync.js';
 import { repairsApi } from '../services/endpoints.js';
+import { keys } from '../services/cache.js';
 import { initials } from '../utils/format.js';
 import { forwardIcon } from '../utils/icons.js';
 
@@ -22,7 +23,7 @@ const VERSION = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
 export default function AccountPage() {
   const { user, isAdmin, logout } = useAuth();
   const { t, dir } = useI18n();
-  const stats = useAsync(() => repairsApi.stats(), []);
+  const stats = useAsync(() => repairsApi.stats(), [], { cacheKey: keys.stats });
   const [passwordOpen, setPasswordOpen] = useState(false);
 
   const tiles = [
@@ -51,7 +52,7 @@ export default function AccountPage() {
         <div className="grid grid-cols-3 gap-md">
           {tiles.map(tile => (
             <Card key={tile.key} className="flex flex-col items-center gap-xs p-md text-center">
-              <span className={`ltr text-h1 font-bold ${tile.tone}`}>{stats.loading ? '–' : (tile.value ?? '–')}</span>
+              <span className={`ltr text-h1 font-bold ${tile.tone}`}>{tile.value ?? '–'}</span>
               <span className="text-caption text-on-surface-variant">{t(tile.key)}</span>
             </Card>
           ))}
