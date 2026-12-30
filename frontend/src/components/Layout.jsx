@@ -4,6 +4,7 @@ import { IconButton } from './Button.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useI18n } from '../context/I18nContext.jsx';
 import { backIcon } from '../utils/icons.js';
+import logoUrl from '../assets/logo.svg';
 
 function navItems(isAdmin) {
   return isAdmin
@@ -32,9 +33,7 @@ export default function Layout() {
       {isAdmin && (
         <aside className="no-print sticky top-0 hidden h-dvh w-64 shrink-0 flex-col gap-2xl border-e border-outline bg-surface-container p-lg lg:flex">
           <div className="flex items-center gap-md px-sm pt-sm">
-            <span className="flex size-10 items-center justify-center rounded-md bg-primary text-gold">
-              <Icon name="car_repair" size={24} />
-            </span>
+            <img src={logoUrl} alt="" width="64" height="64" className="size-16 shrink-0" />
             <span className="text-h2 font-bold">{t('app.name')}</span>
           </div>
           <nav aria-label={t('nav.label')} className="flex flex-col gap-xs">
