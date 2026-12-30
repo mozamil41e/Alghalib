@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
-import Icon from '../components/Icon.jsx';
 import Button from '../components/Button.jsx';
 import Alert from '../components/Alert.jsx';
 import { PasswordField, TextField } from '../components/Field.jsx';
 import LanguageSwitch from '../components/LanguageSwitch.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useI18n } from '../context/I18nContext.jsx';
+import logoUrl from '../assets/logo.svg';
 
 const EXPIRED_MESSAGES = {
   SESSION_REVOKED: 'login.sessionRevoked',
@@ -55,9 +55,8 @@ export default function LoginPage() {
         <LanguageSwitch compact />
       </div>
       <div className="flex flex-col items-center gap-md text-center">
-        <span className="flex size-16 items-center justify-center rounded-lg bg-primary text-gold shadow-float">
-          <Icon name="car_repair" size={36} />
-        </span>
+        {/* Decorative: the workshop's name is the heading right below. */}
+        <img src={logoUrl} alt="" width="144" height="144" className="size-36 shrink-0" />
         <h1 className="text-display font-bold">{t('app.name')}</h1>
         <p className="text-body text-on-surface-variant">{t('login.subtitle')}</p>
       </div>
